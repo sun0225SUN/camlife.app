@@ -1,0 +1,4 @@
+[install]
+# Workspaces default to Bun's isolated linker. Next resolves some of its
+# dependencies with Node's require, which needs a hoisted node_modules.
+linker = "hoisted"
