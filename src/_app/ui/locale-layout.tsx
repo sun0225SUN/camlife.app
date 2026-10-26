@@ -4,6 +4,7 @@ import { getLocale } from 'next-intl/server'
 import type { ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { ThemeProvider } from '../providers/theme-provider'
+import { TRPCReactProvider } from '../trpc/client'
 import '../styles/globals.css'
 
 const geist = Geist({ subsets: ['latin'], variable: '--font-sans' })
@@ -46,9 +47,11 @@ export async function LocaleLayout({ children }: { children: ReactNode }) {
       suppressHydrationWarning
     >
       <body className='flex min-h-full flex-col'>
-        <NextIntlClientProvider>
-          <ThemeProvider>{children}</ThemeProvider>
-        </NextIntlClientProvider>
+        <TRPCReactProvider>
+          <NextIntlClientProvider>
+            <ThemeProvider>{children}</ThemeProvider>
+          </NextIntlClientProvider>
+        </TRPCReactProvider>
       </body>
     </html>
   )
