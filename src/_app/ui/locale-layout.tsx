@@ -3,6 +3,8 @@ import { NextIntlClientProvider } from 'next-intl'
 import { getLocale } from 'next-intl/server'
 import type { ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
+import { UmamiAnalytics } from '../analytics/umami'
+import { NoiseBg } from '../background/noise-bg'
 import { ThemeProvider } from '../providers/theme-provider'
 import { TRPCReactProvider } from '../trpc/client'
 import '../styles/globals.css'
@@ -49,9 +51,13 @@ export async function LocaleLayout({ children }: { children: ReactNode }) {
       <body className='flex min-h-full flex-col'>
         <TRPCReactProvider>
           <NextIntlClientProvider>
-            <ThemeProvider>{children}</ThemeProvider>
+            <ThemeProvider>
+              <NoiseBg />
+              {children}
+            </ThemeProvider>
           </NextIntlClientProvider>
         </TRPCReactProvider>
+        <UmamiAnalytics />
       </body>
     </html>
   )
