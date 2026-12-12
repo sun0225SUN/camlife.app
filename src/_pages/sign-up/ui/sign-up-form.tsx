@@ -3,7 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslations } from 'next-intl'
 import { useForm } from 'react-hook-form'
-import { signUp } from '@/shared/auth'
+import { canAccessDashboard, signUp } from '@/shared/auth'
 import { useRouter } from '@/shared/i18n/navigation'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
@@ -49,7 +49,9 @@ export function SignUpForm() {
         return
       }
 
-      router.push('/dashboard')
+      const userRole = (response.data.user as { role?: string } | undefined)
+        ?.role
+      router.push(canAccessDashboard(userRole) ? '/dashboard' : '/')
       router.refresh()
     } catch {
       form.setError('root', { message: t('network-error') })

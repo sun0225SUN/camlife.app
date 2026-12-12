@@ -75,6 +75,7 @@
   "dashboard": {
     "menu": "Menu",
     "home": "Home",
+    "users": "Users",
     "settings": "Settings",
     "overview": "Overview",
     "dashboard": "Dashboard",
@@ -86,6 +87,30 @@
     "session-ready": "Unauthenticated visitors are redirected to sign in before any protected content is rendered.",
     "next-title": "Camlife foundation",
     "next-description": "Build product features on top of the authenticated shell.",
-    "next-ready": "Drizzle, tRPC, React Query, localization, theme, and authentication are now connected."
+    "next-ready": "Drizzle, tRPC, React Query, localization, theme, and authentication are now connected.",
+    "roles": {
+      "super_admin": "Super Admin",
+      "admin": "Admin",
+      "member": "Member"
+    },
+    "users-page": {
+      "title": "User management",
+      "description": "Review registered accounts and manage administrator access.",
+      "total-users": "Total users",
+      "admin-count": "Administrators",
+      "member-count": "Members",
+      "table-title": "All accounts",
+      "table-description": "The first registered user becomes the Super Admin. Promote members to Admin to grant dashboard access.",
+      "col-user": "User",
+      "col-role": "Role",
+      "col-joined": "Joined",
+      "col-action": "Action",
+      "you": "You",
+      "owner-locked": "Protected",
+      "promote-admin": "Make admin",
+      "demote-member": "Set as member",
+      "update-error": "Could not update user role. Please try again.",
+      "empty": "No users found."
+    }
   }
 }

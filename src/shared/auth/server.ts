@@ -8,6 +8,7 @@ import { env } from '@/env'
 import { db } from '@/shared/db'
 import { authSchema } from '@/shared/db/auth-schema'
 import { buildSocialAuth } from './providers'
+import { DEFAULT_USER_ROLE, resolveInitialUserRole } from './roles'
 
 const socialAuth = buildSocialAuth({
   googleClientId: env.GOOGLE_CLIENT_ID,
@@ -35,6 +36,32 @@ export const auth = betterAuth({
   user: {
     changeEmail: {
       enabled: false,
+    },
+    additionalFields: {
+      role: {
+        type: 'string',
+        defaultValue: DEFAULT_USER_ROLE,
+        input: false,
+      },
+    },
+  },
+  databaseHooks: {
+    user: {
+      create: {
+        before: async (user) => {
+          const [existingUser] = await db
+            .select({ id: authSchema.user.id })
+            .from(authSchema.user)
+            .limit(1)
+
+          return {
+            data: {
+              ...user,
+              role: resolveInitialUserRole(Boolean(existingUser)),
+            },
+          }
+        },
+      },
     },
   },
   socialProviders: socialAuth.socialProviders,

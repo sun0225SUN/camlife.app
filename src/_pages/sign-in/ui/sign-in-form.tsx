@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslations } from 'next-intl'
 import { useForm } from 'react-hook-form'
 import { SocialLogin } from '@/features/social-login'
-import { signIn } from '@/shared/auth'
+import { canAccessDashboard, signIn } from '@/shared/auth'
 import type { SocialProviderName } from '@/shared/auth/providers'
 import { useRouter } from '@/shared/i18n/navigation'
 import { Button } from '@/shared/ui/button'
@@ -40,7 +40,9 @@ export function SignInForm({ providers }: { providers: SocialProviderName[] }) {
         return
       }
 
-      router.push('/dashboard')
+      const userRole = (response.data.user as { role?: string } | undefined)
+        ?.role
+      router.push(canAccessDashboard(userRole) ? '/dashboard' : '/')
       router.refresh()
     } catch {
       form.setError('root', { message: t('network-error') })

@@ -75,6 +75,7 @@
   "dashboard": {
     "menu": "菜单",
     "home": "首页",
+    "users": "用户管理",
     "settings": "设置",
     "overview": "概览",
     "dashboard": "仪表板",
@@ -86,6 +87,30 @@
     "session-ready": "未登录访客会先被重定向到登录页，不会渲染任何受保护内容。",
     "next-title": "Camlife 基础功能",
     "next-description": "可以在登录后的应用外壳中继续开发产品功能。",
-    "next-ready": "Drizzle、tRPC、React Query、多语言、主题与认证已经完成连接。"
+    "next-ready": "Drizzle、tRPC、React Query、多语言、主题与认证已经完成连接。",
+    "roles": {
+      "super_admin": "超级管理员",
+      "admin": "管理员",
+      "member": "常规用户"
+    },
+    "users-page": {
+      "title": "用户管理",
+      "description": "查看所有已注册账号并管理后台管理员权限。",
+      "total-users": "用户总数",
+      "admin-count": "管理员人数",
+      "member-count": "常规用户",
+      "table-title": "全部账号",
+      "table-description": "首个注册用户自动成为超级管理员，可在此将常规用户设为管理员以开放后台权限。",
+      "col-user": "用户",
+      "col-role": "角色",
+      "col-joined": "注册时间",
+      "col-action": "操作",
+      "you": "当前账号",
+      "owner-locked": "最高权限",
+      "promote-admin": "设为管理员",
+      "demote-member": "设为常规用户",
+      "update-error": "更新用户角色失败，请稍后重试。",
+      "empty": "暂无用户数据。"
+    }
   }
 }
