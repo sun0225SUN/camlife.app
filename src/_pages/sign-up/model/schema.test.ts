@@ -3,10 +3,10 @@ import { fieldMessage, signUpSchema } from './schema'
 
 describe('signUpSchema', () => {
   const validInput = {
-    name: 'Starter Admin',
+    name: 'Camlife Admin',
     email: 'admin@example.com',
-    password: 'Starter123',
-    confirmPassword: 'Starter123',
+    password: 'Camlife123',
+    confirmPassword: 'Camlife123',
   }
 
   it('accepts a strong matching password', () => {

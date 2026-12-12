@@ -1,8 +1,8 @@
 {
   "site": {
-    "name": "Starter",
-    "title": "Starter",
-    "description": "一个 Next.js 起步项目，包含中英文、浅色和深色主题，以及命令面板。"
+    "name": "Camlife",
+    "title": "Camlife",
+    "description": "Camlife 支持中英文、浅色和深色主题，以及命令面板。"
   },
   "commandMenu": {
     "placeholder": "搜索命令…",
@@ -84,7 +84,7 @@
     "session-title": "受保护会话",
     "session-description": "Better Auth 会在服务端验证当前页面。",
     "session-ready": "未登录访客会先被重定向到登录页，不会渲染任何受保护内容。",
-    "next-title": "Starter 基础设施",
+    "next-title": "Camlife 基础功能",
     "next-description": "可以在登录后的应用外壳中继续开发产品功能。",
     "next-ready": "Drizzle、tRPC、React Query、多语言、主题与认证已经完成连接。"
   }

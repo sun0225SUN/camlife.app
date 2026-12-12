@@ -23,7 +23,7 @@ export async function DashboardShell({
           <span className='bg-sidebar-primary text-sidebar-primary-foreground flex size-9 items-center justify-center rounded-xl'>
             <Aperture aria-hidden='true' />
           </span>
-          <span className='font-semibold tracking-tight'>Starter</span>
+          <span className='font-semibold tracking-tight'>Camlife</span>
         </Link>
 
         <nav className='flex flex-1 flex-col gap-1 p-3'>

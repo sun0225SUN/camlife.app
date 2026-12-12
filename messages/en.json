@@ -1,8 +1,8 @@
 {
   "site": {
-    "name": "Starter",
-    "title": "Starter",
-    "description": "A Next.js starter with English and Chinese, light and dark themes, and a command palette."
+    "name": "Camlife",
+    "title": "Camlife",
+    "description": "Camlife supports English and Chinese, light and dark themes, and a command palette."
   },
   "commandMenu": {
     "placeholder": "Search commands…",
@@ -84,7 +84,7 @@
     "session-title": "Protected session",
     "session-description": "Better Auth validates this page on the server.",
     "session-ready": "Unauthenticated visitors are redirected to sign in before any protected content is rendered.",
-    "next-title": "Starter foundation",
+    "next-title": "Camlife foundation",
     "next-description": "Build product features on top of the authenticated shell.",
     "next-ready": "Drizzle, tRPC, React Query, localization, theme, and authentication are now connected."
   }

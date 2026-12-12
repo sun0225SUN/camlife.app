@@ -1,47 +1,8 @@
-# starter
+# Camlife
 
-基于 Next.js App Router 的前端应用。代码按 [Feature-Sliced Design](https://feature-sliced.design) v2.1 组织，Next.js 接法见 [Usage with Next.js](https://fsd.how/docs/guides/tech/with-nextjs/)。Next.js 路由在仓库根目录的 `app/`。FSD 的 app、pages 层写成 `src/_app`、`src/_pages`。
+摄影项目 Camlife 的开发版本。当前包含首页、邮箱和 OAuth 登录、受保护的控制台，以及 tRPC 和 PostgreSQL。
 
 Agent 在改代码时从 [`AGENTS.md`](AGENTS.md) 进入，按主题阅读 [`docs/agent/`](docs/agent/)。
-
-## 分支
-
-`main` 是前端模板，也是三个功能分支的共同基线。`with-full-stack` 和 `with-blog` 直接从 `main` 派生。`with-better-auth` 从 `with-full-stack` 派生，共享数据库和 tRPC 实现。
-
-| 分支               | 包含                                                                  |
-| ------------------ | --------------------------------------------------------------------- |
-| `main`             | Next.js、Tailwind CSS、shadcn/ui、next-intl                           |
-| `with-full-stack`  | `main`，加上 Drizzle、PostgreSQL、tRPC、TanStack React Query          |
-| `with-better-auth` | `with-full-stack`，加上 Better Auth 邮箱及 OAuth 登录和受保护的控制台 |
-| `with-blog`        | `main`，加上 Qino 和 MDX 博客                                         |
-
-公共改动先提交到 `main`。更新本地 `main` 后，先 rebase 全栈分支，再把登录分支的专属提交移到新版全栈分支上。博客分支直接 rebase 到 `main`。
-
-```bash
-old_full_stack=$(git rev-parse with-full-stack)
-git switch with-full-stack
-git rebase main
-git switch with-better-auth
-git rebase --onto with-full-stack "$old_full_stack"
-git switch with-blog
-git rebase main
-```
-
-## 从分支开始
-
-选一条分支当模板，用它的代码作为新项目的起点。把 `with-better-auth` 换成上表里的分支名。
-
-```bash
-mkdir /path/to/new-project && cd /path/to/new-project
-git init -b main
-git remote add origin git@github.com:sun0225SUN/<新仓库>.git
-
-git fetch git@github.com:sun0225SUN/starter.git with-better-auth
-git checkout -B main FETCH_HEAD
-git push -u origin main
-```
-
-新项目目录已经是 git 仓库时，从 `git fetch` 开始。`origin` 指向新项目仓库。远程 `main` 上已有提交时，这次 `git push` 会被拒绝。
 
 ## 技术栈
 
@@ -67,7 +28,7 @@ bun run db:migrate
 bun run dev
 ```
 
-`db:up` 使用 Docker Compose 启动本地 PostgreSQL 18，并等到数据库接受连接后再返回。开发服务器默认在
+`db:up` 使用 Docker Compose 启动本地 PostgreSQL 18，并等到数据库接受连接后再返回。本地 Compose 项目名为 `camlife-dev`，数据库名、用户名和密码均为 `camlife`。开发服务器默认在
 [http://localhost:3000](http://localhost:3000)。停止数据库运行：
 
 ```bash

@@ -19,7 +19,7 @@ const socialAuth = buildSocialAuth({
 export const enabledSocialProviders = socialAuth.providers
 
 export const auth = betterAuth({
-  appName: 'Starter',
+  appName: 'Camlife',
   baseURL: env.BETTER_AUTH_URL,
   secret: env.BETTER_AUTH_SECRET,
   trustedOrigins: [env.BETTER_AUTH_URL],
