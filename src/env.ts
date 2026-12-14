@@ -23,6 +23,7 @@ export const env = createEnv({
       .default('development'),
   },
   client: {
+    NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN: z.string().trim().min(1).optional(),
     NEXT_PUBLIC_UMAMI_HOST: z.string().trim().min(1).optional(),
     NEXT_PUBLIC_UMAMI_WEBSITE_ID: z.string().trim().min(1).optional(),
   },
@@ -35,6 +36,8 @@ export const env = createEnv({
     GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
     GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET,
     NODE_ENV: process.env.NODE_ENV,
+    NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN:
+      process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN,
     NEXT_PUBLIC_UMAMI_HOST: process.env.NEXT_PUBLIC_UMAMI_HOST,
     NEXT_PUBLIC_UMAMI_WEBSITE_ID: process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID,
   },
