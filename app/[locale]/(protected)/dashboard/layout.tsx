@@ -1,6 +1,6 @@
 import { getLocale } from 'next-intl/server'
 import { type ReactNode, Suspense } from 'react'
-import { DashboardShell } from '@/_pages/dashboard'
+import { DashboardLoading, DashboardShell } from '@/_pages/dashboard'
 import { canAccessDashboard } from '@/shared/auth'
 import { getSession } from '@/shared/auth/index.server'
 import { redirect } from '@/shared/i18n/navigation'
@@ -26,8 +26,4 @@ async function AuthenticatedDashboard({ children }: { children: ReactNode }) {
   }
 
   return <DashboardShell session={session}>{children}</DashboardShell>
-}
-
-function DashboardLoading() {
-  return <div className='bg-muted min-h-svh animate-pulse' />
 }

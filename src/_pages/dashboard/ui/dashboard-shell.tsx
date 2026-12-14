@@ -1,13 +1,17 @@
-import { Aperture, User, Users } from 'lucide-react'
-import { getTranslations } from 'next-intl/server'
-import type { ReactNode } from 'react'
-import { LanguageToggle } from '@/features/language'
-import { ThemeToggle } from '@/features/theme'
+import { cookies } from 'next/headers'
+import { type ReactNode, Suspense } from 'react'
 import { canManageUsers, normalizeUserRole } from '@/shared/auth'
 import type { Session } from '@/shared/auth/index.server'
-import { Link } from '@/shared/i18n/navigation'
-import { DashboardNav } from './dashboard-nav'
-import { SignOutButton } from './sign-out-button'
+import { cn } from '@/shared/lib/cn'
+import { SidebarInset, SidebarProvider } from '@/shared/ui/sidebar'
+import { Skeleton } from '@/shared/ui/skeleton'
+import { TooltipProvider } from '@/shared/ui/tooltip'
+import { AppSidebar } from './app-sidebar'
+import { UsersCache } from './users-table'
+
+async function getSidebarDefaultOpen() {
+  return (await cookies()).get('sidebar_state')?.value === 'true'
+}
 
 export async function DashboardShell({
   children,
@@ -16,70 +20,77 @@ export async function DashboardShell({
   children: ReactNode
   session: Session
 }) {
-  const t = await getTranslations('dashboard')
-  const role = normalizeUserRole(session.user.role)
-  const showUsersLink = canManageUsers(role)
+  const defaultOpen = await getSidebarDefaultOpen()
+
+  const user = {
+    id: session.user.id,
+    name: session.user.name,
+    email: session.user.email,
+    image: session.user.image,
+    role: normalizeUserRole(session.user.role),
+  }
 
   return (
-    <div className='bg-muted/30 min-h-svh md:grid md:grid-cols-[16rem_1fr]'>
-      <aside className='bg-sidebar text-sidebar-foreground border-sidebar-border hidden border-r md:flex md:flex-col'>
-        <Link className='flex h-20 items-center gap-3 border-b px-6' href='/'>
-          <span className='bg-sidebar-primary text-sidebar-primary-foreground flex size-9 items-center justify-center rounded-xl'>
-            <Aperture aria-hidden='true' />
-          </span>
-          <span className='font-semibold tracking-tight'>Camlife</span>
-        </Link>
+    <TooltipProvider>
+      <SidebarProvider
+        className='md:h-svh md:overflow-hidden'
+        defaultOpen={defaultOpen}
+      >
+        <AppSidebar user={user} />
+        <SidebarInset className='min-h-0 overflow-hidden md:h-[calc(100svh-1rem)]'>
+          {canManageUsers(user.role) ? (
+            <UsersCache currentUserId={user.id}>{children}</UsersCache>
+          ) : (
+            children
+          )}
+        </SidebarInset>
+      </SidebarProvider>
+    </TooltipProvider>
+  )
+}
 
-        <DashboardNav showUsersLink={showUsersLink} />
+export function DashboardLoading() {
+  return (
+    <Suspense fallback={<DashboardSkeleton />}>
+      <SavedSidebarSkeleton />
+    </Suspense>
+  )
+}
 
-        <div className='border-t p-3'>
-          <div className='mb-2 flex items-center gap-3 rounded-lg px-3 py-2'>
-            <span className='bg-sidebar-accent flex size-9 items-center justify-center rounded-lg'>
-              <User aria-hidden='true' />
-            </span>
-            <div className='min-w-0 flex-1 text-sm'>
-              <div className='flex items-center gap-1.5'>
-                <p className='truncate font-medium'>{session.user.name}</p>
-                <span className='bg-sidebar-accent text-sidebar-accent-foreground shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium'>
-                  {t(`roles.${role}`)}
-                </span>
-              </div>
-              <p className='text-muted-foreground truncate text-xs'>
-                {session.user.email}
-              </p>
-            </div>
-          </div>
-          <SignOutButton />
+async function SavedSidebarSkeleton() {
+  return <DashboardSkeleton expanded={await getSidebarDefaultOpen()} />
+}
+
+function DashboardSkeleton({ expanded = false }: { expanded?: boolean }) {
+  return (
+    <div aria-hidden='true' className='bg-sidebar flex h-svh md:py-2 md:pr-2'>
+      <div
+        className={cn(
+          'hidden shrink-0 flex-col gap-6 p-4 pt-2 md:flex',
+          expanded ? 'w-64' : 'w-18',
+        )}
+      >
+        <div className='flex h-10 items-center gap-2 px-1'>
+          <Skeleton className='size-6 rounded-full' />
+          {expanded && <Skeleton className='h-6 w-32' />}
         </div>
-      </aside>
-
-      <div className='min-w-0'>
-        <header className='bg-background/85 sticky top-0 z-10 flex h-20 items-center justify-between border-b px-5 backdrop-blur-xl sm:px-8'>
-          <div>
-            <p className='text-muted-foreground text-sm'>{t('overview')}</p>
-            <h1 className='text-xl font-semibold'>{t('dashboard')}</h1>
+        <div className='flex flex-col gap-1'>
+          <Skeleton className={cn('h-8 rounded-lg', !expanded && 'w-8')} />
+          <div className='flex h-8 items-center gap-2 px-2'>
+            <Skeleton className='size-4' />
+            {expanded && <Skeleton className='h-3 w-12' />}
           </div>
-          <div className='flex items-center gap-2'>
-            {showUsersLink ? (
-              <Link
-                className='text-muted-foreground hover:text-foreground inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium md:hidden'
-                href='/dashboard/users'
-              >
-                <Users aria-hidden='true' className='size-3.5' />
-                {t('users')}
-              </Link>
-            ) : null}
-            <p className='text-muted-foreground max-w-40 truncate text-xs md:hidden'>
-              {session.user.email}
-            </p>
-            <LanguageToggle />
-            <ThemeToggle />
-            <div className='md:hidden'>
-              <SignOutButton className='w-auto px-2' />
-            </div>
-          </div>
-        </header>
-        <main>{children}</main>
+        </div>
+        <div className='mt-auto flex items-center gap-2'>
+          <Skeleton className='size-8 rounded-lg' />
+          {expanded && <Skeleton className='h-4 w-24' />}
+        </div>
+      </div>
+      <div className='bg-background dark:bg-card flex-1 md:rounded-xl md:border'>
+        <div className='flex h-12 items-center justify-between border-b px-5'>
+          <Skeleton className='h-4 w-16' />
+          <Skeleton className='h-7 w-32 rounded-full md:w-48' />
+        </div>
       </div>
     </div>
   )
