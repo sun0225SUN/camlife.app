@@ -1,4 +1,4 @@
-import { Geist } from 'next/font/google'
+import { Abril_Fatface, Geist } from 'next/font/google'
 import { NextIntlClientProvider } from 'next-intl'
 import { getLocale } from 'next-intl/server'
 import type { ReactNode } from 'react'
@@ -11,6 +11,13 @@ import { TRPCReactProvider } from '../trpc/client'
 import '../styles/globals.css'
 
 const geist = Geist({ subsets: ['latin'], variable: '--font-sans' })
+const fontLogo = Abril_Fatface({
+  subsets: ['latin'],
+  weight: '400',
+  variable: '--font-logo',
+  display: 'swap',
+  adjustFontFallback: false,
+})
 
 export async function LocaleLayout({ children }: { children: ReactNode }) {
   const locale = await getLocale()
@@ -18,7 +25,12 @@ export async function LocaleLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang={locale}
-      className={cn('h-full antialiased', 'font-sans', geist.variable)}
+      className={cn(
+        'h-full antialiased',
+        'font-sans',
+        geist.variable,
+        fontLogo.variable,
+      )}
       suppressHydrationWarning
     >
       <body className='flex min-h-full flex-col'>

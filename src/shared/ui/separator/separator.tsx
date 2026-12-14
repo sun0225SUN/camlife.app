@@ -1,7 +1,22 @@
+'use client'
+
+import { Separator as SeparatorPrimitive } from '@base-ui/react/separator'
 import { cn } from '@/shared/lib/cn'
 
-export function Separator({ className }: { className?: string }) {
+export function Separator({
+  className,
+  orientation = 'horizontal',
+  ...props
+}: SeparatorPrimitive.Props) {
   return (
-    <hr className={cn('bg-border h-px w-full shrink-0 border-0', className)} />
+    <SeparatorPrimitive
+      className={cn(
+        'bg-border shrink-0 data-horizontal:h-px data-horizontal:w-full data-vertical:w-px data-vertical:self-stretch',
+        className,
+      )}
+      data-slot='separator'
+      orientation={orientation}
+      {...props}
+    />
   )
 }
