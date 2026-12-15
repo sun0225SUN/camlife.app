@@ -76,7 +76,7 @@ export function CommandMenu() {
     <div className='command-menu-layer'>
       <button
         aria-label={t('close')}
-        className='command-menu-overlay'
+        className='command-menu-overlay cursor-pointer'
         onClick={close}
         type='button'
       />

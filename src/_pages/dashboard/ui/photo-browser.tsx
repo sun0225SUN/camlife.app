@@ -11,7 +11,7 @@ import {
 } from '../model/photo-library'
 
 const rowClass =
-  'flex min-w-0 items-center gap-2.5 rounded-md text-left text-sm outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring'
+  'flex min-w-0 cursor-pointer items-center gap-2.5 rounded-md text-left text-sm outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring'
 
 const selectedClass = 'bg-accent text-accent-foreground hover:bg-accent'
 
@@ -26,7 +26,7 @@ export function AlbumFolderTiles({ folders, onOpen }: FolderProps) {
     <>
       {folders.map((folder) => (
         <button
-          className='group focus-visible:ring-ring flex min-w-0 flex-col items-center gap-1.5 rounded-lg px-1.5 py-3 text-center outline-none focus-visible:ring-2'
+          className='group focus-visible:ring-ring flex min-w-0 cursor-pointer flex-col items-center gap-1.5 rounded-lg px-1.5 py-3 text-center outline-none focus-visible:ring-2'
           key={folder.path}
           onClick={() => onOpen(folder.path)}
           title={folder.name}

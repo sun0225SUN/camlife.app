@@ -6,7 +6,7 @@ import type { AssetItem } from '../model/asset-loader'
 import type { LibraryFolder } from '../model/photo-library'
 
 const stripItemClass =
-  'hover:bg-accent focus-visible:ring-ring flex w-20 shrink-0 flex-col items-center gap-1 rounded-lg p-1.5 outline-none focus-visible:ring-2 focus-visible:ring-inset'
+  'hover:bg-accent focus-visible:ring-ring flex w-20 shrink-0 cursor-pointer flex-col items-center gap-1 rounded-lg p-1.5 outline-none focus-visible:ring-2 focus-visible:ring-inset'
 
 export function PhotoFilmstrip({
   folders,

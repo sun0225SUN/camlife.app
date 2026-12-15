@@ -27,7 +27,7 @@ export function PasswordInput({
       <button
         aria-label={visible ? hideLabel : showLabel}
         aria-pressed={visible}
-        className='text-muted-foreground hover:text-foreground absolute top-1/2 right-3 -translate-y-1/2 transition-colors'
+        className='text-muted-foreground hover:text-foreground absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer transition-colors'
         onClick={() => setVisible((current) => !current)}
         type='button'
       >

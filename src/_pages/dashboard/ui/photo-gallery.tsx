@@ -211,7 +211,7 @@ export function PhotoGallery({
       return (
         <button
           aria-pressed={isSelected}
-          className='group focus-visible:ring-ring flex min-w-0 flex-col items-center gap-1.5 rounded-lg px-1.5 py-3 text-center outline-none focus-visible:ring-2'
+          className='group focus-visible:ring-ring flex min-w-0 cursor-pointer flex-col items-center gap-1.5 rounded-lg px-1.5 py-3 text-center outline-none focus-visible:ring-2'
           data-asset-id={item.id}
           key={item.id}
           onClick={() => onSelect(item.id)}
