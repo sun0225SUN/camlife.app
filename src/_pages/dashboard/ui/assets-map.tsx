@@ -17,6 +17,7 @@ import { env } from '@/env'
 import { cn } from '@/shared/lib/cn'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
+import { frostedHover, frostedPanel, frostedPill } from '@/shared/ui/frosted'
 import type { AssetItem } from '../model/asset-loader'
 
 const MAP_STYLE_DARK = 'mapbox://styles/sunguoqi/cm1xkp4hc000i01nthigphlmh'
@@ -48,7 +49,7 @@ export function AssetsMap({
   const t = useTranslations('dashboard.assets.map')
   const { resolvedTheme } = useTheme()
   const mapRef = useRef<MapRef>(null)
-  const [isGlobe, setIsGlobe] = useState(true)
+  const [isGlobe, setIsGlobe] = useState(false)
   const accessToken = env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN
 
   const geotagged = useMemo(() => assets.filter(isGeotagged), [assets])
@@ -100,7 +101,7 @@ export function AssetsMap({
   }
 
   return (
-    <div className='border-border relative h-full min-h-96 w-full overflow-hidden rounded-xl border'>
+    <div className='relative h-full w-full overflow-hidden [&_.mapboxgl-ctrl-bottom-left]:mb-7 [&_.mapboxgl-ctrl-bottom-right]:mb-7'>
       <MapboxMap
         initialViewState={initialViewState}
         mapLib={mapboxgl}
@@ -149,9 +150,9 @@ export function AssetsMap({
         })}
       </MapboxMap>
 
-      <div className='pointer-events-none absolute top-3 left-3 flex items-center gap-2'>
+      <div className='pointer-events-none absolute top-16 left-3 flex items-center gap-2'>
         <Badge
-          className='bg-background/85 pointer-events-auto backdrop-blur-md'
+          className={cn(frostedPill, 'pointer-events-auto')}
           variant='secondary'
         >
           <MapPin data-icon='inline-start' />
@@ -162,15 +163,15 @@ export function AssetsMap({
         </Badge>
       </div>
 
-      <div className='absolute top-3 right-3'>
+      <div className='absolute top-16 right-3'>
         <Button
           aria-label={t('toggle-projection')}
-          className='bg-background/85 cursor-pointer backdrop-blur-md'
+          className={cn(frostedPill, frostedHover, 'cursor-pointer')}
           onClick={() => setIsGlobe((prev) => !prev)}
           size='icon-sm'
           title={t('toggle-projection')}
           type='button'
-          variant='secondary'
+          variant='ghost'
         >
           <Globe />
         </Button>
@@ -178,7 +179,12 @@ export function AssetsMap({
 
       {assets.length > 0 && geotagged.length === 0 ? (
         <div className='pointer-events-none absolute inset-x-0 bottom-4 flex justify-center px-4'>
-          <div className='bg-background/90 border-border text-muted-foreground rounded-lg border px-3 py-2 text-xs shadow-sm backdrop-blur-md'>
+          <div
+            className={cn(
+              frostedPanel,
+              'text-muted-foreground px-3 py-2 text-xs',
+            )}
+          >
             {t('no-gps')}
           </div>
         </div>

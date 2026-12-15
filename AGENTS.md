@@ -12,11 +12,12 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 Read the file for the task before changing code. The Next.js block above stays in this file because `next dev` rewrites it here.
 
-| Topic        | File                                                     |
-| ------------ | -------------------------------------------------------- |
-| Commits      | [docs/agent/commit.md](docs/agent/commit.md)             |
-| Tests        | [docs/agent/testing.md](docs/agent/testing.md)           |
-| Architecture | [docs/agent/architecture.md](docs/agent/architecture.md) |
+| Topic         | File                                                       |
+| ------------- | ---------------------------------------------------------- |
+| Commits       | [docs/agent/commit.md](docs/agent/commit.md)               |
+| Tests         | [docs/agent/testing.md](docs/agent/testing.md)             |
+| Architecture  | [docs/agent/architecture.md](docs/agent/architecture.md)   |
+| Frosted glass | [docs/agent/frosted-glass.md](docs/agent/frosted-glass.md) |
 
 ## Deprecated APIs
 

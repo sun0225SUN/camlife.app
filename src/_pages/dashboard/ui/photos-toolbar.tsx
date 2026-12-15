@@ -47,6 +47,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/shared/ui/dropdown-menu'
+import {
+  frostedHover,
+  frostedMenu,
+  frostedPill,
+  frostedSegments,
+} from '@/shared/ui/frosted'
 import { Input } from '@/shared/ui/input'
 import { SidebarTrigger } from '@/shared/ui/sidebar'
 import { Spinner } from '@/shared/ui/spinner'
@@ -211,7 +217,7 @@ export function PhotosSidebar({
         'bg-sidebar text-sidebar-foreground border-border relative flex min-h-0 shrink-0 flex-col border-b max-lg:w-full! lg:border-r lg:border-b-0 lg:motion-safe:[transition:margin-left_var(--panel-duration)_var(--panel-ease)] dark:border-[#424242] dark:bg-[#252525] dark:text-white',
       )}
     >
-      <div className='flex h-11 shrink-0 items-center gap-2 px-2.5 md:px-4 lg:h-12'>
+      <div className='flex h-12 shrink-0 items-center gap-2 px-2.5 md:px-4'>
         <SidebarTrigger className='shrink-0 md:hidden' />
         <h2 className='truncate text-sm font-semibold'>{t('title')}</h2>
         <PhotosSidebarToggle open onClick={onCollapse} />
@@ -315,9 +321,6 @@ export function PhotosSidebar({
   )
 }
 
-const toolbarControl =
-  'rounded-full border border-black/10 bg-background shadow-xs dark:border-white/10 dark:bg-[#3c3c3c] dark:shadow-[inset_0_1px_1px_#ffffff1a,0_1px_2px_#0003]'
-
 function PhotosSidebarToggle({
   open,
   onClick,
@@ -337,8 +340,9 @@ function PhotosSidebarToggle({
       title={label}
       onClick={onClick}
       className={cn(
-        toolbarControl,
-        'hover:bg-accent flex size-8 shrink-0 cursor-pointer items-center justify-center dark:hover:bg-[#484848]',
+        frostedPill,
+        frostedHover,
+        'flex size-9 shrink-0 cursor-pointer items-center justify-center',
         open && 'ml-auto',
       )}
     >
@@ -385,29 +389,37 @@ export function PhotosToolbar({
   }
 
   return (
-    <header className='bg-background flex shrink-0 flex-col gap-1.5 px-2 pb-2 sm:flex-row sm:items-center sm:gap-2 sm:px-3 sm:pb-0 dark:bg-[#1e1e1e]'>
-      <div className='flex h-10 min-w-0 flex-1 items-center gap-1 sm:h-12 sm:gap-2'>
+    <header
+      className={cn(
+        'flex shrink-0 flex-col gap-1.5 px-2 pb-2 sm:flex-row sm:items-center sm:gap-2 sm:px-3 sm:pb-0',
+        isMap
+          ? 'pointer-events-none relative z-10 bg-transparent [&_a]:pointer-events-auto [&_button]:pointer-events-auto [&_input]:pointer-events-auto'
+          : 'bg-background dark:bg-[#1e1e1e]',
+      )}
+    >
+      <div className='flex h-12 min-w-0 flex-1 items-center gap-2'>
         {!sidebarOpen && <SidebarTrigger className='shrink-0 md:hidden' />}
         <div
           inert={sidebarOpen}
           className={cn(
-            'shrink-0 lg:-mr-2 lg:motion-safe:[transition:width_var(--panel-duration)_var(--panel-ease),opacity_150ms_ease-out]',
-            sidebarOpen ? 'opacity-0 max-lg:hidden lg:w-0' : 'lg:w-10',
+            'shrink-0 lg:motion-safe:[transition:width_var(--panel-duration)_var(--panel-ease),opacity_150ms_ease-out]',
+            sidebarOpen ? 'opacity-0 max-lg:hidden lg:-mr-2 lg:w-0' : 'lg:w-9',
           )}
         >
           <PhotosSidebarToggle open={false} onClick={onExpand} />
         </div>
         <div
           className={cn(
-            toolbarControl,
-            'flex h-8 shrink-0 items-center px-0.5 [&_button]:rounded-full dark:[&_button]:hover:bg-white/10',
+            frostedPill,
+            frostedSegments,
+            'flex h-9 shrink-0 items-center px-1',
           )}
         >
           <Button
             aria-label={t('back')}
             disabled={state.locationIndex === 0}
             onClick={() => state.stepHistory(-1)}
-            size='icon-sm'
+            size='icon'
             title={t('back')}
             type='button'
             variant='ghost'
@@ -422,7 +434,7 @@ export function PhotosToolbar({
             aria-label={t('forward')}
             disabled={state.locationIndex + 1 >= state.locations.length}
             onClick={() => state.stepHistory(1)}
-            size='icon-sm'
+            size='icon'
             title={t('forward')}
             type='button'
             variant='ghost'
@@ -480,15 +492,16 @@ export function PhotosToolbar({
         </nav>
         <div
           className={cn(
-            toolbarControl,
-            'flex h-8 shrink-0 items-center gap-0.5 px-0.5 [&_button]:rounded-full dark:[&_button]:hover:bg-white/10',
+            frostedPill,
+            frostedSegments,
+            'flex h-9 shrink-0 items-center gap-0.5 px-1',
           )}
         >
           <Button
             aria-label={t('edit.create')}
             disabled={!folderLocation}
             onClick={() => setEdit({ kind: 'create' })}
-            size='icon-sm'
+            size='icon'
             title={t('edit.create')}
             type='button'
             variant='ghost'
@@ -501,7 +514,7 @@ export function PhotosToolbar({
               render={
                 <Button
                   disabled={importing}
-                  size='icon-sm'
+                  size='icon'
                   title={t('import')}
                   variant='ghost'
                 />
@@ -509,7 +522,10 @@ export function PhotosToolbar({
             >
               {importing ? <Spinner /> : <ImagePlus />}
             </DropdownMenuTrigger>
-            <DropdownMenuContent align='end' className='min-w-40'>
+            <DropdownMenuContent
+              align='end'
+              className={cn(frostedMenu, 'min-w-40')}
+            >
               <DropdownMenuItem onClick={onImportFiles}>
                 <ImagePlus />
                 {t('import-files')}
@@ -524,12 +540,15 @@ export function PhotosToolbar({
             <DropdownMenuTrigger
               aria-label={t('options')}
               render={
-                <Button size='icon-sm' title={t('options')} variant='ghost' />
+                <Button size='icon' title={t('options')} variant='ghost' />
               }
             >
               <Ellipsis />
             </DropdownMenuTrigger>
-            <DropdownMenuContent align='end' className='w-48'>
+            <DropdownMenuContent
+              align='end'
+              className={cn(frostedMenu, 'w-48')}
+            >
               <DropdownMenuCheckboxItem
                 checked={isMap}
                 onCheckedChange={(checked) =>
@@ -615,12 +634,13 @@ function PhotoViewControls({
   const inPhotoLayout = photoLayouts.some(({ key }) => key === layout)
 
   return (
-    <div className='flex min-w-0 shrink-0 items-center gap-1.5 sm:max-w-[65%] sm:gap-2'>
+    <div className='flex min-w-0 shrink-0 items-center gap-2 sm:max-w-[65%]'>
       <fieldset
         aria-label={t('layout.label')}
         className={cn(
-          toolbarControl,
-          'flex h-8 min-w-0 shrink-0 items-center gap-0.5 px-0.5',
+          frostedPill,
+          frostedSegments,
+          'flex h-9 min-w-0 shrink-0 items-center gap-0.5 px-1',
         )}
       >
         {viewOptions.map(({ key, icon: Icon }) => {
@@ -630,19 +650,15 @@ function PhotoViewControls({
           const label = t(`layout.${key}`)
           return (
             <span
-              className='not-first:before:bg-border relative flex not-first:pl-1 not-first:before:absolute not-first:before:inset-y-1.5 not-first:before:left-0 not-first:before:w-px'
+              className='not-first:before:bg-border relative flex not-first:pl-1 not-first:before:absolute not-first:before:inset-y-2 not-first:before:left-0 not-first:before:w-px'
               key={key}
             >
               <Button
                 aria-label={label}
                 aria-pressed={active}
-                className={cn(
-                  'text-muted-foreground size-6 rounded-full sm:size-7 dark:text-white dark:hover:bg-white/10',
-                  active &&
-                    'bg-background text-foreground shadow-xs dark:bg-white/10',
-                )}
+                className='text-muted-foreground rounded-full dark:text-white'
                 onClick={() => onViewChange(key)}
-                size='icon-sm'
+                size='icon'
                 title={label}
                 type='button'
                 variant='ghost'
@@ -658,8 +674,8 @@ function PhotoViewControls({
           aria-label={t('sort.label')}
           render={
             <Button
-              className={cn(toolbarControl, 'h-8 px-2 dark:hover:bg-[#484848]')}
-              size='sm'
+              className={cn(frostedPill, frostedHover, 'h-9 px-2.5')}
+              size='default'
               title={t('sort.label')}
               variant='ghost'
             />
@@ -668,10 +684,13 @@ function PhotoViewControls({
           <ListFilter aria-hidden='true' />
           <ChevronDown
             aria-hidden='true'
-            className='text-muted-foreground size-3'
+            className='text-muted-foreground size-3.5'
           />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align='start' className='min-w-44 rounded-xl'>
+        <DropdownMenuContent
+          align='start'
+          className={cn(frostedMenu, 'min-w-44')}
+        >
           <DropdownMenuRadioGroup
             aria-label={t('sort.label')}
             onValueChange={(value) => {
@@ -711,14 +730,14 @@ function PhotoViewControls({
           </DropdownMenuRadioGroup>
         </DropdownMenuContent>
       </DropdownMenu>
-      <div className='relative min-w-0 flex-1 sm:w-32 xl:w-48'>
+      <div className='relative min-w-0 flex-1 sm:w-40 xl:w-56'>
         <Search
           aria-hidden='true'
-          className='text-muted-foreground pointer-events-none absolute inset-y-0 left-2.5 my-auto size-3.5'
+          className='text-muted-foreground pointer-events-none absolute inset-y-0 left-2.5 z-10 my-auto size-4'
         />
         <Input
           aria-label={t('search-placeholder')}
-          className={cn(toolbarControl, 'h-8 min-w-0 pl-7 text-xs')}
+          className={cn(frostedPill, 'h-9 min-w-0 pl-8 text-sm')}
           onChange={(event) => setSearchQuery(event.currentTarget.value)}
           placeholder={t('search-placeholder')}
           type='search'

@@ -6,6 +6,7 @@ import { type FormEvent, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
+import { frostedHover, frostedPill } from '@/shared/ui/frosted'
 import { Input } from '@/shared/ui/input'
 import { Separator } from '@/shared/ui/separator'
 import { formatDimensions, formatFileSize } from '../model/asset-exif'
@@ -44,6 +45,7 @@ function InspectorRow({ label, value }: { label: string; value?: string }) {
 
 export function AssetInspector({
   asset,
+  className,
   onSetRating,
   onSetFlag,
   onSetDescription,
@@ -51,6 +53,7 @@ export function AssetInspector({
   onRemoveTag,
 }: {
   asset: AssetItem
+  className?: string
   onSetRating: (id: string, rating: number) => void
   onSetFlag: (id: string, flag: AssetFlag) => void
   onSetDescription: (id: string, description: string) => void
@@ -94,7 +97,10 @@ export function AssetInspector({
   return (
     <aside
       aria-label={t('properties')}
-      className='bg-muted/20 border-border flex max-h-[44%] min-h-0 w-full shrink-0 flex-col gap-3 overflow-y-auto overscroll-contain border-t p-3 xl:max-h-none xl:w-80 xl:border-t-0 xl:border-l'
+      className={cn(
+        'bg-muted/20 border-border flex max-h-[44%] min-h-0 w-full shrink-0 flex-col gap-3 overflow-y-auto overscroll-contain border-t p-3 xl:max-h-none xl:w-80 xl:border-t-0 xl:border-l',
+        className,
+      )}
     >
       {/* Block 1: Preview & Palette */}
       <div className='border-border bg-card flex flex-col gap-3 rounded-xl border p-3'>
@@ -176,7 +182,10 @@ export function AssetInspector({
               <span className='text-muted-foreground'>{t('flag')}</span>
               <div className='flex items-center gap-1'>
                 <Button
-                  className='cursor-pointer'
+                  className={cn(
+                    'cursor-pointer',
+                    asset.flag !== 'pick' && cn(frostedPill, frostedHover),
+                  )}
                   onClick={() => onSetFlag(asset.id, 'pick')}
                   size='xs'
                   type='button'
@@ -186,7 +195,10 @@ export function AssetInspector({
                   {t('pick')}
                 </Button>
                 <Button
-                  className='cursor-pointer'
+                  className={cn(
+                    'cursor-pointer',
+                    asset.flag !== 'reject' && cn(frostedPill, frostedHover),
+                  )}
                   onClick={() => onSetFlag(asset.id, 'reject')}
                   size='xs'
                   type='button'
@@ -262,7 +274,7 @@ export function AssetInspector({
               </form>
             ) : (
               <Button
-                className='cursor-pointer'
+                className={cn('cursor-pointer', frostedPill, frostedHover)}
                 onClick={() => setAddingTag(true)}
                 size='xs'
                 type='button'

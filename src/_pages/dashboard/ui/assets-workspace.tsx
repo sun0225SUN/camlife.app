@@ -12,6 +12,7 @@ import {
 } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { Button, buttonVariants } from '@/shared/ui/button'
+import { frostedHover, frostedPill } from '@/shared/ui/frosted'
 import { readDroppedFiles } from '../model/asset-drop'
 import { type AssetItem, loadLocalAssets } from '../model/asset-loader'
 import {
@@ -315,7 +316,16 @@ export function AssetsWorkspace() {
           onNavigate={navigate}
         />
 
-        <div className='flex min-h-0 min-w-0 flex-1 flex-col'>
+        <div className='relative flex min-h-0 min-w-0 flex-1 flex-col'>
+          {location.kind === 'map' ? (
+            <div className='absolute inset-0'>
+              <AssetsMap
+                assets={visibleAssets}
+                onSelectAsset={state.selectAsset}
+                selectedId={selectedAsset?.id ?? null}
+              />
+            </div>
+          ) : null}
           <PhotosToolbar
             sidebarOpen={sidebarOpen}
             onExpand={() => setSidebarOpen(true)}
@@ -342,20 +352,24 @@ export function AssetsWorkspace() {
             </p>
           ) : null}
 
-          <div className='relative flex min-h-0 flex-1 flex-col overflow-hidden xl:flex-row'>
+          <div
+            className={cn(
+              'relative flex min-h-0 flex-1 flex-col overflow-hidden xl:flex-row',
+              location.kind === 'map' && 'pointer-events-none',
+            )}
+          >
             <section
               aria-label={currentName}
-              className='focus-visible:ring-ring min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain p-3 outline-none focus-visible:ring-1 focus-visible:ring-inset sm:p-4'
+              className={cn(
+                'focus-visible:ring-ring min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain outline-none focus-visible:ring-1 focus-visible:ring-inset',
+                location.kind === 'map'
+                  ? 'pointer-events-none overflow-hidden p-0'
+                  : 'p-3 sm:p-4',
+              )}
               onKeyDown={handleBrowserKey}
               ref={browser}
             >
-              {location.kind === 'map' ? (
-                <AssetsMap
-                  assets={visibleAssets}
-                  onSelectAsset={state.selectAsset}
-                  selectedId={selectedAsset?.id ?? null}
-                />
-              ) : !visibleFolders.length &&
+              {location.kind === 'map' ? null : !visibleFolders.length &&
                 !visibleAssets.length &&
                 !(showColumns && path) ? (
                 <div className='flex min-h-full flex-col items-center justify-center gap-2 px-5 py-6 text-center'>
@@ -376,12 +390,12 @@ export function AssetsWorkspace() {
                         {t('empty-description')}
                       </p>
                       <Button
-                        className='mt-2'
+                        className={cn('mt-2', frostedPill, frostedHover)}
                         disabled={importing}
                         onClick={() => folderInput.current?.click()}
-                        size='sm'
+                        size='default'
                         type='button'
-                        variant='outline'
+                        variant='ghost'
                       >
                         <FolderInput />
                         {t('import-folder')}
@@ -500,6 +514,9 @@ export function AssetsWorkspace() {
 
             {selectedAsset ? (
               <AssetInspector
+                className={
+                  location.kind === 'map' ? 'pointer-events-auto' : undefined
+                }
                 asset={selectedAsset}
                 key={selectedAsset.id}
                 onAddTag={state.addTag}
@@ -511,7 +528,14 @@ export function AssetsWorkspace() {
             ) : null}
           </div>
 
-          <footer className='border-border text-muted-foreground flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t px-3 py-1 text-xs sm:px-4'>
+          <footer
+            className={cn(
+              'text-muted-foreground flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-1 text-xs sm:px-4',
+              location.kind === 'map'
+                ? 'pointer-events-none relative z-10 border-transparent bg-transparent [&_a]:pointer-events-auto'
+                : 'border-border border-t',
+            )}
+          >
             <div className='flex min-w-0 items-center gap-2'>
               <span className='shrink-0 tabular-nums'>
                 {t('item-count', {

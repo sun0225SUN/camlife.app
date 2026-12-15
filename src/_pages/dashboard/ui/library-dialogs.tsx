@@ -2,7 +2,9 @@ import { Dialog } from '@base-ui/react/dialog'
 import { Download, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { type FormEvent, useId, useState } from 'react'
+import { cn } from '@/shared/lib/cn'
 import { Button, buttonVariants } from '@/shared/ui/button'
+import { frostedHover, frostedPill } from '@/shared/ui/frosted'
 import { Input } from '@/shared/ui/input'
 import type { AssetItem } from '../model/asset-loader'
 import type { LibraryEditResult } from '../model/assets-store'
@@ -88,7 +90,14 @@ export function LibraryEditDialog({
               </p>
             ) : null}
             <div className='flex justify-end gap-2'>
-              <Dialog.Close render={<Button variant='outline' />}>
+              <Dialog.Close
+                render={
+                  <Button
+                    className={cn(frostedPill, frostedHover)}
+                    variant='ghost'
+                  />
+                }
+              >
                 {t('edit.cancel')}
               </Dialog.Close>
               <Button type='submit'>{title}</Button>
@@ -128,7 +137,11 @@ export function PhotoPreview({
             <div className='flex gap-1'>
               <a
                 aria-label={t('download')}
-                className={buttonVariants({ size: 'icon', variant: 'ghost' })}
+                className={cn(
+                  buttonVariants({ size: 'icon', variant: 'ghost' }),
+                  frostedPill,
+                  frostedHover,
+                )}
                 download={asset.name}
                 href={asset.url}
                 title={t('download')}
@@ -137,7 +150,13 @@ export function PhotoPreview({
               </a>
               <Dialog.Close
                 aria-label={t('preview-close')}
-                render={<Button size='icon' variant='ghost' />}
+                render={
+                  <Button
+                    className={cn(frostedPill, frostedHover)}
+                    size='icon'
+                    variant='ghost'
+                  />
+                }
               >
                 <X aria-hidden='true' />
               </Dialog.Close>
