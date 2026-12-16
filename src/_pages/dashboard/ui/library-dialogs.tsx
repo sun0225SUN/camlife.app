@@ -150,6 +150,7 @@ export function PhotoPreview({
               </a>
               <Dialog.Close
                 aria-label={t('preview-close')}
+                title={t('preview-close')}
                 render={
                   <Button
                     className={cn(frostedPill, frostedHover)}

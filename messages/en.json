@@ -33,7 +33,46 @@
     "system": "System"
   },
   "home": {
-    "clickMe": "Click me"
+    "clickMe": "Click me",
+    "playground": "3D Playground"
+  },
+  "playground": {
+    "loading": "Loading Nikon Z5II 3D model…",
+    "load-error": "Could not load the 3D model",
+    "parts": "parts",
+    "tris": "tris",
+    "auto-rotate": "Auto-rotate (Space)",
+    "pause-rotate": "Pause rotation (Space)",
+    "wireframe": "Wireframe mode (W)",
+    "toggle-grid": "Toggle studio grid",
+    "snapshot": "Save 3D viewport PNG",
+    "reset": "Reset camera view (R)",
+    "power-on": "ON",
+    "power-off": "OFF",
+    "power-toggle": "Power ON / OFF",
+    "webcam-active": "Live sensor active",
+    "webcam-activate": "Activate webcam sensor",
+    "webcam-prompt": "Enable webcam for live viewfinder",
+    "lens-drag": "Drag to move lens",
+    "lens-mount": "Mount lens",
+    "lens-mounting": "Mounting lens…",
+    "webcam-enable": "Activate",
+    "review-on-lcd": "Review on rear LCD",
+    "download-photo": "Download captured photo",
+    "shots": "shots",
+    "assembly": {
+      "body": "Camera Body",
+      "lens": "NIKKOR 24-200mm"
+    },
+    "presets": {
+      "label": "Camera viewpoints",
+      "hero": "3/4 Hero",
+      "front": "Front",
+      "rear": "Rear",
+      "top": "Top Deck",
+      "lens": "Lens",
+      "side": "Side"
+    }
   },
   "bear": {
     "aroundHere": "{count} around here ...",
@@ -175,6 +214,7 @@
         "empty": "Select a photo to inspect its details.",
         "palette": "Dominant colors",
         "properties": "Properties",
+        "rate-photo": "Rate {count, plural, one {# star} other {# stars}}",
         "rating": "Rating",
         "flag": "Flag",
         "pick": "Favorite",
@@ -214,6 +254,22 @@
         "no-gps": "None of the imported photos contain GPS coordinates."
       },
       "library": "Library",
+      "library-scale": {
+        "years-hint": "Choose a year to see its months",
+        "months-hint": "Select a cover to find it in All Photos",
+        "all-hint": "Select a photo to see its details",
+        "open-year": "Show months in {period}",
+        "open-month": "Go to {period} in All Photos",
+        "label": "Library time scale",
+        "years": "Years",
+        "months": "Months",
+        "all": "All Photos"
+      },
+      "library-grid-aspect": "Show aspect ratio grid",
+      "library-grid-square": "Show square photo grid",
+      "library-filter": "Filter and sort",
+      "library-favorites-only": "Favorites only",
+      "library-synced": "Local Library",
       "collections": "Collections",
       "albums": "Albums",
       "all-albums": "All Albums",
@@ -241,7 +297,12 @@
       "photo-count": "{count, plural, one {# photo} other {# photos}}",
       "empty-location": "Nothing here yet",
       "import-empty": "No photos could be imported. Try a supported image file or folder.",
-      "import-skipped": "{count, plural, one {# file was skipped} other {# files were skipped}} because the photos could not be opened.",
+      "import-preparing": "Preparing photos…",
+      "import-processing": "Processing photos… {processed} of {total}",
+      "import-complete": "{count, plural, one {Imported # photo} other {Imported # photos}}",
+      "import-skipped": "Imported {imported} · Skipped {count}",
+      "import-failed-file": "Could not open “{name}”.",
+      "import-error": "Could not finish importing. Check file access and try again.",
       "edit": {
         "create": "New folder",
         "rename": "Rename photo",

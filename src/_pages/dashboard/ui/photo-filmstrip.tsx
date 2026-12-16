@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 import { cn } from '@/shared/lib/cn'
 import type { AssetItem } from '../model/asset-loader'
 import type { LibraryFolder } from '../model/photo-library'
+import { FolderButton } from './folder-button'
 
 const stripItemClass =
   'hover:bg-accent focus-visible:ring-ring flex w-20 shrink-0 cursor-pointer flex-col items-center gap-1 rounded-lg p-1.5 outline-none focus-visible:ring-2 focus-visible:ring-inset'
@@ -14,14 +15,12 @@ export function PhotoFilmstrip({
   selectedId,
   onOpen,
   onSelect,
-  onPreview,
 }: {
   folders: LibraryFolder[]
   assets: AssetItem[]
   selectedId: string | null
   onOpen: (path: string) => void
   onSelect: (id: string) => void
-  onPreview: (asset: AssetItem) => void
 }) {
   const t = useTranslations('dashboard.assets')
   const stripRef = useRef<HTMLElement>(null)
@@ -69,12 +68,12 @@ export function PhotoFilmstrip({
         ref={stripRef}
       >
         {folders.map((folder) => (
-          <button
+          <FolderButton
+            path={folder.path}
+            onOpen={onOpen}
             className={stripItemClass}
             key={folder.path}
-            onClick={() => onOpen(folder.path)}
             title={folder.name}
-            type='button'
           >
             <span className='bg-muted flex h-12 w-full items-center justify-center rounded-md'>
               <Folder
@@ -83,7 +82,7 @@ export function PhotoFilmstrip({
               />
             </span>
             <span className='w-full truncate text-xs'>{folder.name}</span>
-          </button>
+          </FolderButton>
         ))}
         {assets.map((asset) => {
           const selected = asset.id === selectedId
@@ -96,11 +95,11 @@ export function PhotoFilmstrip({
                   'bg-accent text-accent-foreground ring-ring ring-1 ring-inset',
               )}
               data-asset-id={asset.id}
+              title={asset.name}
               key={asset.id}
               onClick={() => onSelect(asset.id)}
-              onDoubleClick={() => onPreview(asset)}
               ref={selected ? activeRef : undefined}
-              title={asset.name}
+              aria-label={asset.name}
               type='button'
             >
               {/* biome-ignore lint/performance/noImgElement: local browser object URL */}

@@ -33,7 +33,46 @@
     "system": "跟随系统"
   },
   "home": {
-    "clickMe": "点我"
+    "clickMe": "点我",
+    "playground": "3D 展台"
+  },
+  "playground": {
+    "loading": "正在加载 Nikon Z5II 3D 模型…",
+    "load-error": "无法加载 3D 模型",
+    "parts": "个部件",
+    "tris": "三角面",
+    "auto-rotate": "自动旋转 (Space)",
+    "pause-rotate": "暂停旋转 (Space)",
+    "wireframe": "线框模式 (W)",
+    "toggle-grid": "显示 / 隐藏地面网格",
+    "snapshot": "导出 3D 视口截图",
+    "reset": "重置视角 (R)",
+    "power-on": "已开机",
+    "power-off": "已关机",
+    "power-toggle": "相机电源开关",
+    "webcam-active": "实时取景已激活",
+    "webcam-activate": "激活摄像头取景",
+    "webcam-prompt": "开启摄像头体验实时取景与拍摄",
+    "lens-drag": "可拖动镜头",
+    "lens-mount": "上镜头",
+    "lens-mounting": "正在安装镜头…",
+    "webcam-enable": "激活摄像头",
+    "review-on-lcd": "在相机背面屏回放",
+    "download-photo": "下载实拍照片",
+    "shots": "张实拍",
+    "assembly": {
+      "body": "相机机身",
+      "lens": "NIKKOR 24-200mm 镜头"
+    },
+    "presets": {
+      "label": "机位预设",
+      "hero": "3/4 主视角",
+      "front": "正面",
+      "rear": "背面",
+      "top": "俯视顶盖",
+      "lens": "镜头特写",
+      "side": "侧面"
+    }
   },
   "bear": {
     "aroundHere": "{count} 只在这附近 ...",
@@ -175,6 +214,7 @@
         "empty": "选择一张图片以查看详细属性。",
         "palette": "主色调",
         "properties": "属性",
+        "rate-photo": "评为 {count} 星",
         "rating": "评分",
         "flag": "标记",
         "pick": "收藏",
@@ -214,6 +254,22 @@
         "no-gps": "当前导入的图片中未包含 GPS 定位信息。"
       },
       "library": "图库",
+      "library-scale": {
+        "years-hint": "选择年份，浏览各月精选",
+        "months-hint": "点击封面，在所有照片中选中它",
+        "all-hint": "选择照片，查看详细信息",
+        "open-year": "查看{period}的各月照片",
+        "open-month": "在所有照片中定位到{period}",
+        "label": "图库时间视图",
+        "years": "年",
+        "months": "月",
+        "all": "所有照片"
+      },
+      "library-grid-aspect": "按原比例展开显示",
+      "library-grid-square": "收起为正方形无缝网格",
+      "library-filter": "筛选与排序",
+      "library-favorites-only": "仅显示个人收藏",
+      "library-synced": "本地图库",
       "collections": "精选集",
       "albums": "相簿",
       "all-albums": "所有相簿",
@@ -241,7 +297,12 @@
       "photo-count": "{count} 张照片",
       "empty-location": "这里还没有内容",
       "import-empty": "未能导入照片，请试试其他图片文件或文件夹。",
-      "import-skipped": "有 {count} 个文件无法作为照片打开，已跳过。",
+      "import-preparing": "正在准备照片…",
+      "import-processing": "正在处理照片… {processed} / {total}",
+      "import-complete": "已导入 {count} 张照片",
+      "import-skipped": "已导入 {imported} 张，跳过 {count} 张",
+      "import-failed-file": "无法打开“{name}”。",
+      "import-error": "导入中断，请检查文件访问权限后重试。",
       "edit": {
         "create": "新建文件夹",
         "rename": "重命名照片",

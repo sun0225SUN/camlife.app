@@ -8,6 +8,14 @@ const frostedMaterial = cn(
   'supports-[backdrop-filter:blur(1px)]:bg-background/75 supports-[backdrop-filter:blur(1px)]:dark:bg-[#3c3c3c]/80',
 )
 
+// A lighter tint lets the scrolling photos show through the full-width toolbar.
+export const frostedToolbar = cn(
+  frostedMaterial,
+  'border-0 shadow-none backdrop-blur-md backdrop-saturate-100 dark:shadow-none',
+  'from-background/70 bg-linear-to-r via-transparent via-25% to-transparent dark:from-black/50',
+  'supports-[backdrop-filter:blur(1px)]:bg-background/55 supports-[backdrop-filter:blur(1px)]:dark:bg-[#303030]/40',
+)
+
 /** A capsule: toolbar groups, icon buttons, search. */
 export const frostedPill = cn(frostedMaterial, 'rounded-full')
 
@@ -21,6 +29,9 @@ export const frostedPanel = cn(
 export const frostedHover = 'hover:bg-black/5 dark:hover:bg-white/10'
 
 /** Icons that share one capsule: a light wash, and a slightly stronger on-state. */
+export const frostedIndicator = 'bg-black/10 dark:bg-white/15'
+export const frostedHighlight = 'bg-black/5 dark:bg-white/10'
+
 export const frostedSegments = cn(
   '[&_button]:rounded-full',
   '[&_button]:hover:bg-black/5 dark:[&_button]:hover:bg-white/10',

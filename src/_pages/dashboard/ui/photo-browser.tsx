@@ -9,6 +9,7 @@ import {
   type LibraryFolder,
   parentFolder,
 } from '../model/photo-library'
+import { FolderButton } from './folder-button'
 
 const rowClass =
   'flex min-w-0 cursor-pointer items-center gap-2.5 rounded-md text-left text-sm outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring'
@@ -25,12 +26,12 @@ export function AlbumFolderTiles({ folders, onOpen }: FolderProps) {
   return (
     <>
       {folders.map((folder) => (
-        <button
+        <FolderButton
+          path={folder.path}
+          onOpen={onOpen}
           className='group focus-visible:ring-ring flex min-w-0 cursor-pointer flex-col items-center gap-1.5 rounded-lg px-1.5 py-3 text-center outline-none focus-visible:ring-2'
           key={folder.path}
-          onClick={() => onOpen(folder.path)}
           title={folder.name}
-          type='button'
         >
           <span
             aria-hidden='true'
@@ -48,7 +49,7 @@ export function AlbumFolderTiles({ folders, onOpen }: FolderProps) {
           <span className='sr-only'>
             {t('photo-count', { count: folder.count })}
           </span>
-        </button>
+        </FolderButton>
       ))}
     </>
   )
@@ -58,7 +59,6 @@ type FileProps = {
   assets: AssetItem[]
   selectedId: string | null
   onSelect: (id: string) => void
-  onPreview: (asset: AssetItem) => void
 }
 
 function FileName({ asset }: { asset: AssetItem }) {
@@ -71,9 +71,7 @@ function FileName({ asset }: { asset: AssetItem }) {
         loading='lazy'
         src={asset.thumbUrl}
       />
-      <span className='min-w-0 flex-1 truncate' title={asset.name}>
-        {asset.name}
-      </span>
+      <span className='min-w-0 flex-1 truncate'>{asset.name}</span>
       {asset.rating > 0 ? (
         <Star
           aria-hidden='true'
@@ -96,7 +94,6 @@ export function PhotoList({
   assets,
   selectedId,
   onSelect,
-  onPreview,
   showPath,
 }: FolderProps & FileProps & { showPath: boolean }) {
   const t = useTranslations('dashboard.assets')
@@ -119,10 +116,10 @@ export function PhotoList({
       <ul className='divide-border/60 divide-y p-1'>
         {folders.map((folder) => (
           <li key={folder.path} className='py-0.5'>
-            <button
+            <FolderButton
+              path={folder.path}
+              onOpen={onOpen}
               className={cn(rowClass, columns, 'w-full px-2 py-1.5')}
-              onClick={() => onOpen(folder.path)}
-              type='button'
             >
               <span className='flex min-w-0 items-center gap-2.5'>
                 <Folder
@@ -147,7 +144,7 @@ export function PhotoList({
                 aria-hidden='true'
                 className='text-muted-foreground ml-auto size-4'
               />
-            </button>
+            </FolderButton>
           </li>
         ))}
         {assets.map((asset) => (
@@ -161,8 +158,8 @@ export function PhotoList({
                 asset.id === selectedId && selectedClass,
               )}
               data-asset-id={asset.id}
+              title={asset.name}
               onClick={() => onSelect(asset.id)}
-              onDoubleClick={() => onPreview(asset)}
               type='button'
             >
               <span className='min-w-0'>
@@ -195,7 +192,6 @@ export function PhotoColumns({
   assets,
   selectedId,
   onSelect,
-  onPreview,
 }: FileProps & {
   columns: {
     path: string
@@ -232,7 +228,9 @@ export function PhotoColumns({
           </h3>
           <div className='min-h-0 flex-1 overflow-y-auto p-1.5'>
             {column.folders.map((folder) => (
-              <button
+              <FolderButton
+                path={folder.path}
+                onOpen={onOpen}
                 aria-current={
                   column.activeChild === folder.path ? 'location' : undefined
                 }
@@ -242,8 +240,6 @@ export function PhotoColumns({
                   column.activeChild === folder.path && selectedClass,
                 )}
                 key={folder.path}
-                onClick={() => onOpen(folder.path)}
-                type='button'
               >
                 <Folder
                   aria-hidden='true'
@@ -256,7 +252,7 @@ export function PhotoColumns({
                   aria-hidden='true'
                   className='text-muted-foreground size-3.5 shrink-0'
                 />
-              </button>
+              </FolderButton>
             ))}
             {index === columns.length - 1 &&
               assets.map((asset) => (
@@ -269,8 +265,8 @@ export function PhotoColumns({
                   )}
                   key={asset.id}
                   data-asset-id={asset.id}
+                  title={asset.name}
                   onClick={() => onSelect(asset.id)}
-                  onDoubleClick={() => onPreview(asset)}
                   type='button'
                 >
                   <FileName asset={asset} />

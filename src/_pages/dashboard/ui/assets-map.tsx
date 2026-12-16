@@ -44,7 +44,7 @@ export function AssetsMap({
 }: {
   assets: AssetItem[]
   selectedId: string | null
-  onSelectAsset: (id: string) => void
+  onSelectAsset: (id: string | null) => void
 }) {
   const t = useTranslations('dashboard.assets.map')
   const { resolvedTheme } = useTheme()
@@ -107,6 +107,7 @@ export function AssetsMap({
         mapLib={mapboxgl}
         mapStyle={resolvedTheme === 'dark' ? MAP_STYLE_DARK : MAP_STYLE_LIGHT}
         mapboxAccessToken={accessToken}
+        onClick={() => onSelectAsset(null)}
         projection={{ name: isGlobe ? 'globe' : 'mercator' }}
         ref={mapRef}
         style={{ width: '100%', height: '100%' }}
@@ -128,13 +129,13 @@ export function AssetsMap({
             >
               <button
                 aria-label={item.name}
+                title={item.name}
                 className={cn(
                   'group bg-background relative flex size-11 cursor-pointer items-center justify-center overflow-hidden rounded-lg p-0.5 shadow-lg transition-transform hover:scale-110',
                   isSelected
                     ? 'ring-foreground scale-110 ring-2'
                     : 'ring-border ring-1',
                 )}
-                title={item.name}
                 type='button'
               >
                 {/* biome-ignore lint/performance/noImgElement: in-memory object URL map pin */}

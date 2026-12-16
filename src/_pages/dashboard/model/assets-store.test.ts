@@ -9,7 +9,10 @@ import {
   albumsRoot,
   getAssetFolder,
   getFolderIndex,
+  getPeriodCover,
+  getPhotoDateRange,
   groupPhotosByMonth,
+  groupPhotosByYear,
   libraryRoot,
   photosForLocation,
 } from './photo-library'
@@ -44,17 +47,66 @@ afterEach(() => {
     locations: [libraryRoot],
     locationIndex: 0,
     selectedId: null,
+    selectedFolder: null,
     searchQuery: '',
+    librarySort: { sortBy: 'imported', sortDir: 'desc' },
     recentSort: { sortBy: 'activity', sortDir: 'desc' },
     sortBy: 'imported',
     sortDir: 'desc',
     layout: 'tiles',
     zoom: 3,
+    libraryScale: 'all',
+    libraryAspectGrid: true,
+    libraryFilterFavorites: false,
   })
   vi.restoreAllMocks()
 })
 
 describe('assets store', () => {
+  it('selects a folder without navigating and clears it on photo selection or navigation', () => {
+    const store = useAssetsStore.getState
+    store().navigate(albumsRoot)
+    store().addAssets([makeAsset({ id: 'a' })])
+    store().selectAsset('a')
+    store().selectFolder('Trip')
+    expect(store().selectedId).toBeNull()
+    expect(store().selectedFolder).toBe('Trip')
+    expect(store().locations[store().locationIndex]).toEqual(albumsRoot)
+    store().selectAsset('a')
+    expect(store().selectedFolder).toBeNull()
+    store().selectFolder('Trip')
+    store().navigate({ kind: 'folder', path: 'Trip' })
+    expect(store().selectedFolder).toBeNull()
+  })
+
+  it('uses the selected image as the cover only in its own period', () => {
+    const selected = makeAsset({ id: 'a', flag: 'reject' })
+    const favorite = makeAsset({ id: 'b', flag: 'pick' })
+    expect(getPeriodCover([favorite, selected], 'a')).toBe(selected)
+    expect(getPeriodCover([favorite, selected], 'other')).toBe(favorite)
+    expect(getPeriodCover([])).toBeUndefined()
+  })
+
+  it('respects manual selection and deselection during import', () => {
+    const store = useAssetsStore.getState
+    store().addAssets([makeAsset({ id: 'a' })])
+    store().selectAsset('a')
+    store().addAssets([makeAsset({ id: 'b' })])
+    expect(store().selectedId).toBe('a')
+    store().selectAsset(null)
+    store().addAssets([makeAsset({ id: 'c' })])
+    expect(store().selectedId).toBeNull()
+  })
+
+  it('keeps completed photos in place as a new import fills in', () => {
+    const store = useAssetsStore.getState
+    store().addAssets([makeAsset({ id: 'old' })])
+    store().addAssets([makeAsset({ id: 'first', importedAt: 200 })], '', 0)
+    store().addAssets([makeAsset({ id: 'second', importedAt: 200 })], '', 1)
+    const sorted = filterAndSortAssets(store().assets, store())
+    expect(sorted.map((item) => item.id)).toEqual(['first', 'second', 'old'])
+  })
+
   it('orders Recents by imports, edits and views across nested albums', () => {
     const store = useAssetsStore.getState
     const now = vi.spyOn(Date, 'now').mockReturnValue(200)
@@ -109,6 +161,74 @@ describe('assets store', () => {
       ['2025-04', [taken]],
       ['2025-03', [file]],
     ])
+  })
+
+  it('chooses a single cover for each month and year', () => {
+    const photo = (
+      id: string,
+      dateTaken: string,
+      overrides: Partial<AssetItem> = {},
+    ) => makeAsset({ id, exif: { dateTaken }, ...overrides })
+    const picked = photo('picked', '2024-01-01', { flag: 'pick' })
+    const rated = photo('rated', '2024-01-02', { rating: 5 })
+    const sameDay = photo('same', '2024-01-02', { rating: 4 })
+    const other = photo('other', '2024-01-03')
+    const summer = photo('summer', '2024-07-01')
+    const rejected = photo('rejected', '2024-03-01', { flag: 'reject' })
+    const january = [other, sameDay, picked, rated]
+    expect(getPeriodCover(january)).toBe(picked)
+    expect(getPeriodCover([other, rated, sameDay])).toBe(rated)
+    expect(getPeriodCover([...january, rejected, summer])).toBe(picked)
+    expect(getPeriodCover([rejected])).toBe(rejected)
+  })
+
+  it('orders library dates by capture or fallback date without changing album sorting', () => {
+    const store = useAssetsStore.getState
+    store().setSortBy('dateTaken')
+    const file = makeAsset({ lastModified: Date.UTC(2025, 0, 2) })
+    const photo = makeAsset({ exif: { dateTaken: '2024-12-31' } })
+    const options = getLocationSort(store())
+    expect(options.sortBy).toBe('dateTaken')
+    expect(
+      filterAndSortAssets([photo, file], { ...options, searchQuery: '' }),
+    ).toEqual([file, photo])
+    store().navigate(albumsRoot)
+    expect(getLocationSort(store()).sortBy).toBe('imported')
+  })
+
+  it('groups library photos by year and computes date range', () => {
+    const earlier = makeAsset({
+      id: 'earlier',
+      exif: { dateTaken: '2024-09-19 08:30:00' },
+    })
+    const later = makeAsset({
+      id: 'later',
+      exif: { dateTaken: '2025-05-17 19:45:00' },
+    })
+
+    expect(groupPhotosByYear([earlier, later])).toEqual([
+      ['2025', [later]],
+      ['2024', [earlier]],
+    ])
+    expect(getPhotoDateRange([])).toBeNull()
+    const range = getPhotoDateRange([later, earlier])
+    expect(range?.start.toISOString()).toBe('2024-09-19T08:30:00.000Z')
+    expect(range?.end.toISOString()).toBe('2025-05-17T19:45:00.000Z')
+  })
+
+  it('toggles library aspect grid, scale, and favorites filter', () => {
+    const store = useAssetsStore.getState
+    expect(store().libraryScale).toBe('all')
+    expect(store().libraryAspectGrid).toBe(true)
+    expect(store().libraryFilterFavorites).toBe(false)
+
+    store().setLibraryScale('years')
+    store().toggleLibraryAspectGrid()
+    store().setLibraryFilterFavorites(true)
+
+    expect(store().libraryScale).toBe('years')
+    expect(store().libraryAspectGrid).toBe(false)
+    expect(store().libraryFilterFavorites).toBe(true)
   })
 
   it('sorts by photo metadata and can preserve the input order', () => {
@@ -210,12 +330,12 @@ describe('assets store', () => {
     ])
     expect(store().locationIndex).toBe(2)
   })
-  it('adds assets, selects the first item, and updates rating, flag, and tags', () => {
+  it('adds assets without selecting and updates rating, flag, and tags', () => {
     const a = makeAsset({ id: 'a', name: 'DSC_0018.JPG' })
     const b = makeAsset({ id: 'b', name: 'DSC_0023.JPG' })
 
     useAssetsStore.getState().addAssets([a, b])
-    expect(useAssetsStore.getState().selectedId).toBe('a')
+    expect(useAssetsStore.getState().selectedId).toBeNull()
 
     useAssetsStore.getState().setRating('a', 4)
     expect(useAssetsStore.getState().assets[0]?.rating).toBe(4)
@@ -251,6 +371,7 @@ describe('assets store', () => {
     const b = makeAsset({ id: 'b', url: 'blob:b' })
 
     useAssetsStore.getState().addAssets([a, b])
+    useAssetsStore.getState().selectAsset('a')
     useAssetsStore.getState().removeAsset('a')
 
     expect(revokeSpy).toHaveBeenCalledWith('blob:a')

@@ -4,6 +4,7 @@ import { create } from 'zustand'
 import type { AssetFlag, AssetItem } from './asset-loader'
 import {
   folderPath,
+  getAssetDate,
   getAssetFolder,
   isInFolder,
   isValidEntryName,
@@ -32,6 +33,7 @@ export type AssetLayoutMode =
   | 'tiles'
   | 'justified'
   | 'waterfall'
+export type LibraryScale = 'years' | 'months' | 'all'
 export type LibraryEditResult =
   | 'invalid-name'
   | 'name-exists'
@@ -44,13 +46,23 @@ interface AssetsState {
   locations: LibraryLocation[]
   locationIndex: number
   selectedId: string | null
+  selectedFolder: string | null
+  selectFolder: (path: string) => void
   searchQuery: string
   sortBy: AssetSortKey
   sortDir: AssetSortDirection
+  librarySort: { sortBy: AssetSortKey; sortDir: AssetSortDirection }
   recentSort: { sortBy: AssetSortKey; sortDir: AssetSortDirection }
   layout: AssetLayoutMode
   zoom: number
-  addAssets: (incoming: AssetItem[], destination?: string) => void
+  libraryScale: LibraryScale
+  libraryAspectGrid: boolean
+  libraryFilterFavorites: boolean
+  addAssets: (
+    incoming: AssetItem[],
+    destination?: string,
+    insertAt?: number,
+  ) => void
   createFolder: (parent: string, name: string) => LibraryEditResult
   renameAsset: (id: string, name: string) => LibraryEditResult
   moveAsset: (id: string, destination: string) => LibraryEditResult
@@ -68,6 +80,9 @@ interface AssetsState {
   setSortDir: (direction: AssetSortDirection) => void
   setLayout: (layout: AssetLayoutMode) => void
   setZoom: (zoom: number) => void
+  setLibraryScale: (scale: LibraryScale) => void
+  toggleLibraryAspectGrid: () => void
+  setLibraryFilterFavorites: (favoritesOnly: boolean) => void
 }
 
 export function filterAndSortAssets(
@@ -134,10 +149,7 @@ export function filterAndSortAssets(
       case 'size':
         return (a.size - b.size) * factor
       case 'dateTaken': {
-        const aDate = a.exif.dateTaken ?? ''
-        const bDate = b.exif.dateTaken ?? ''
-        if (aDate === bDate) return (a.importedAt - b.importedAt) * factor
-        return aDate.localeCompare(bDate) * factor
+        return (getAssetDate(a).getTime() - getAssetDate(b).getTime()) * factor
       }
       default:
         return (a.importedAt - b.importedAt) * factor
@@ -148,6 +160,8 @@ export function filterAndSortAssets(
 }
 
 export function getLocationSort(state: AssetsState) {
+  if (state.locations[state.locationIndex]?.kind === 'library')
+    return state.librarySort
   return state.locations[state.locationIndex]?.kind === 'recent'
     ? state.recentSort
     : { sortBy: state.sortBy, sortDir: state.sortDir }
@@ -157,6 +171,8 @@ function changeSort(
   state: AssetsState,
   change: Partial<Pick<AssetsState, 'sortBy' | 'sortDir'>>,
 ) {
+  if (state.locations[state.locationIndex]?.kind === 'library')
+    return { librarySort: { ...state.librarySort, ...change } }
   return state.locations[state.locationIndex]?.kind === 'recent'
     ? { recentSort: { ...state.recentSort, ...change } }
     : change
@@ -189,14 +205,19 @@ export const useAssetsStore = create<AssetsState>((set, get) => ({
   locations: [libraryRoot],
   locationIndex: 0,
   selectedId: null,
+  selectedFolder: null,
   searchQuery: '',
   sortBy: 'imported',
   sortDir: 'desc',
+  librarySort: { sortBy: 'imported', sortDir: 'desc' },
   recentSort: { sortBy: 'activity', sortDir: 'desc' },
   layout: 'tiles',
   zoom: 3,
+  libraryScale: 'all',
+  libraryAspectGrid: true,
+  libraryFilterFavorites: false,
 
-  addAssets: (incoming, destination = '') =>
+  addAssets: (incoming, destination = '', insertAt = 0) =>
     set((state) => {
       if (incoming.length === 0) return state
       const imported = destination
@@ -211,14 +232,13 @@ export const useAssetsStore = create<AssetsState>((set, get) => ({
           })
         : incoming
       return {
-        assets: [...imported, ...state.assets],
+        assets: state.assets.toSpliced(insertAt, 0, ...imported),
         folderPaths: [
           ...new Set([
             ...state.folderPaths,
             ...imported.map(getAssetFolder).filter(Boolean),
           ]),
         ],
-        selectedId: state.selectedId ?? incoming[0]?.id ?? null,
       }
     }),
 
@@ -276,6 +296,7 @@ export const useAssetsStore = create<AssetsState>((set, get) => ({
         ],
         locationIndex: state.locationIndex + 1,
         selectedId: null,
+        selectedFolder: null,
         searchQuery: '',
       }
     }),
@@ -284,7 +305,12 @@ export const useAssetsStore = create<AssetsState>((set, get) => ({
     set((state) => {
       const locationIndex = state.locationIndex + step
       if (!state.locations[locationIndex]) return state
-      return { locationIndex, selectedId: null, searchQuery: '' }
+      return {
+        locationIndex,
+        selectedId: null,
+        selectedFolder: null,
+        searchQuery: '',
+      }
     }),
 
   removeAsset: (id) =>
@@ -311,6 +337,8 @@ export const useAssetsStore = create<AssetsState>((set, get) => ({
       }
     }),
 
+  selectFolder: (selectedFolder) => set({ selectedFolder, selectedId: null }),
+
   selectAsset: (selectedId, preview = false) =>
     set((state) => {
       // Keep Recents stable during keyboard navigation and the first click of a double-click.
@@ -318,9 +346,10 @@ export const useAssetsStore = create<AssetsState>((set, get) => ({
         !selectedId ||
         (!preview && state.locations[state.locationIndex]?.kind === 'recent')
       )
-        return { selectedId }
+        return { selectedId, selectedFolder: null }
       return {
         selectedId,
+        selectedFolder: null,
         assets: state.assets.map((item) =>
           item.id === selectedId
             ? recordActivity(item, { viewedAt: Date.now() })
@@ -378,7 +407,7 @@ export const useAssetsStore = create<AssetsState>((set, get) => ({
       ),
     })),
 
-  setSearchQuery: (searchQuery) => set({ searchQuery }),
+  setSearchQuery: (searchQuery) => set({ searchQuery, selectedFolder: null }),
   setSortBy: (sortBy) => set((state) => changeSort(state, { sortBy })),
   setSortDir: (sortDir) => set((state) => changeSort(state, { sortDir })),
   setLayout: (layout) => {
@@ -388,4 +417,9 @@ export const useAssetsStore = create<AssetsState>((set, get) => ({
     set({ layout })
   },
   setZoom: (zoom) => set({ zoom: Math.max(1, Math.min(5, zoom)) }),
+  setLibraryScale: (libraryScale) => set({ libraryScale }),
+  toggleLibraryAspectGrid: () =>
+    set((state) => ({ libraryAspectGrid: !state.libraryAspectGrid })),
+  setLibraryFilterFavorites: (libraryFilterFavorites) =>
+    set({ libraryFilterFavorites }),
 }))

@@ -4,10 +4,12 @@ Photos chrome uses one frosted material. The classes live in [`src/shared/ui/fro
 
 | Export            | Use                                                                         |
 | ----------------- | --------------------------------------------------------------------------- |
+| `frostedToolbar` | A full-width toolbar backdrop over scrolling photos. |
 | `frostedPill`     | A capsule: a toolbar group, an icon button, a search field, a small action. |
 | `frostedPanel`    | A floating sheet that is not a menu, such as a notice over the map.         |
 | `frostedMenu`     | A dropdown. Same sheet as `frostedPanel`, plus the row highlight.           |
 | `frostedHover`    | Hover wash for a control that is itself the frosted surface.                |
+| `frostedHighlight`, `frostedIndicator` | Moving hover and selected surfaces inside a segmented control. |
 | `frostedSegments` | Hover and pressed wash for the icon buttons inside one shared capsule.      |
 
 The material is a hairline border, a dark or light fill, an inset top highlight, and `backdrop-blur`. Browsers without `backdrop-filter` keep the solid fill.

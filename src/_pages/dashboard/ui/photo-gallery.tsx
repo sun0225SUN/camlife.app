@@ -60,7 +60,6 @@ export function PhotoGallery({
   selectedId,
   showInspector,
   onSelect,
-  onPreview,
 }: {
   items: AssetItem[]
   layout: Exclude<AssetLayoutMode, 'list' | 'columns' | 'filmstrip'>
@@ -68,7 +67,6 @@ export function PhotoGallery({
   selectedId: string | null
   showInspector: boolean
   onSelect: (id: string) => void
-  onPreview: (asset: AssetItem) => void
 }) {
   const justifiedHeight = JUSTIFIED_ROW_HEIGHT[zoom] ?? 205
   return layout === 'tiles' ? (
@@ -86,9 +84,9 @@ export function PhotoGallery({
             key={item.id}
             aria-pressed={isSelected}
             data-asset-id={item.id}
-            onClick={() => onSelect(item.id)}
-            onDoubleClick={() => onPreview(item)}
             title={item.name}
+            onClick={() => onSelect(item.id)}
+            aria-label={item.name}
             type='button'
           >
             {/* biome-ignore lint/performance/noImgElement: in-memory object URL thumbnail */}
@@ -125,14 +123,14 @@ export function PhotoGallery({
             key={item.id}
             aria-pressed={isSelected}
             data-asset-id={item.id}
+            title={item.name}
             onClick={() => onSelect(item.id)}
-            onDoubleClick={() => onPreview(item)}
             style={{
               height: justifiedHeight,
               flexGrow: ratio,
               flexBasis: `${basisWidth}px`,
             }}
-            title={item.name}
+            aria-label={item.name}
             type='button'
           >
             {/* biome-ignore lint/performance/noImgElement: in-memory object URL thumbnail */}
@@ -169,8 +167,8 @@ export function PhotoGallery({
             key={item.id}
             aria-pressed={isSelected}
             data-asset-id={item.id}
+            title={item.name}
             onClick={() => onSelect(item.id)}
-            onDoubleClick={() => onPreview(item)}
             type='button'
           >
             <div
@@ -213,10 +211,10 @@ export function PhotoGallery({
           aria-pressed={isSelected}
           className='group focus-visible:ring-ring flex min-w-0 cursor-pointer flex-col items-center gap-1.5 rounded-lg px-1.5 py-3 text-center outline-none focus-visible:ring-2'
           data-asset-id={item.id}
+          title={item.name}
           key={item.id}
           onClick={() => onSelect(item.id)}
-          onDoubleClick={() => onPreview(item)}
-          title={item.name}
+          aria-label={item.name}
           type='button'
         >
           <div

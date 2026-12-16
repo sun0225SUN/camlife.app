@@ -45,7 +45,6 @@ function InspectorRow({ label, value }: { label: string; value?: string }) {
 
 export function AssetInspector({
   asset,
-  className,
   onSetRating,
   onSetFlag,
   onSetDescription,
@@ -53,7 +52,6 @@ export function AssetInspector({
   onRemoveTag,
 }: {
   asset: AssetItem
-  className?: string
   onSetRating: (id: string, rating: number) => void
   onSetFlag: (id: string, flag: AssetFlag) => void
   onSetDescription: (id: string, description: string) => void
@@ -65,6 +63,15 @@ export function AssetInspector({
   const [addingTag, setAddingTag] = useState(false)
   const [tagDraft, setTagDraft] = useState('')
   const [copiedHex, setCopiedHex] = useState<string | null>(null)
+
+  // Keep the preview mounted, but never carry a draft into another photo.
+  const [editingId, setEditingId] = useState(asset.id)
+  if (editingId !== asset.id) {
+    setEditingId(asset.id)
+    setAddingTag(false)
+    setTagDraft('')
+    setCopiedHex(null)
+  }
 
   function handleCopyHex(hex: string) {
     void navigator.clipboard?.writeText(hex)
@@ -97,23 +104,24 @@ export function AssetInspector({
   return (
     <aside
       aria-label={t('properties')}
-      className={cn(
-        'bg-muted/20 border-border flex max-h-[44%] min-h-0 w-full shrink-0 flex-col gap-3 overflow-y-auto overscroll-contain border-t p-3 xl:max-h-none xl:w-80 xl:border-t-0 xl:border-l',
-        className,
-      )}
+      className='flex flex-col gap-4 p-4 xl:pt-0 xl:pl-4.25'
     >
-      {/* Block 1: Preview & Palette */}
-      <div className='border-border bg-card flex flex-col gap-3 rounded-xl border p-3'>
-        <div>
-          <Badge variant='secondary'>{asset.fileType}</Badge>
-        </div>
-
-        <div className='bg-muted/40 flex items-center justify-center overflow-hidden rounded-lg p-2'>
+      {/* Preview & Palette */}
+      <div className='flex flex-col gap-3'>
+        <div className='flex h-52 items-center justify-center'>
           {/* biome-ignore lint/performance/noImgElement: in-memory object URL preview */}
           <img
             alt={asset.name}
-            className='max-h-52 w-full rounded-md object-contain'
-            src={asset.url}
+            className='max-h-full max-w-full rounded-md'
+            style={
+              asset.width > 0 && asset.height > 0
+                ? {
+                    width: `min(100%, ${(13 * asset.width) / asset.height}rem)`,
+                    aspectRatio: `${asset.width} / ${asset.height}`,
+                  }
+                : undefined
+            }
+            src={asset.thumbUrl}
           />
         </div>
 
@@ -151,8 +159,10 @@ export function AssetInspector({
         </div>
       </div>
 
-      {/* Block 2: Metadata & EXIF Details */}
-      <div className='border-border bg-card flex shrink-0 flex-col gap-4 rounded-xl border p-3.5'>
+      <Separator />
+
+      {/* Metadata & EXIF Details */}
+      <div className='flex shrink-0 flex-col gap-4'>
         <InspectorSection title={t('properties')}>
           <div className='flex flex-col gap-2'>
             <div className='flex items-center justify-between text-xs'>
@@ -160,7 +170,8 @@ export function AssetInspector({
               <div className='flex items-center gap-0.5'>
                 {[1, 2, 3, 4, 5].map((star) => (
                   <button
-                    aria-label={`${star} ${t('rating')}`}
+                    aria-label={t('rate-photo', { count: star })}
+                    title={t('rate-photo', { count: star })}
                     className='text-muted-foreground hover:text-foreground cursor-pointer p-0.5 transition-colors'
                     key={star}
                     onClick={() => onSetRating(asset.id, star)}
@@ -248,6 +259,7 @@ export function AssetInspector({
                 {tag}
                 <button
                   aria-label={`${t('remove-tag')} ${tag}`}
+                  title={`${t('remove-tag')} ${tag}`}
                   className='hover:text-foreground ml-1 cursor-pointer'
                   onClick={() => onRemoveTag(asset.id, tag)}
                   type='button'

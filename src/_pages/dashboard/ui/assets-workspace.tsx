@@ -1,18 +1,26 @@
 'use client'
 
+import { ScrollArea } from '@base-ui/react/scroll-area'
 import { Download, FolderInput, FolderOpen, Upload } from 'lucide-react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useFormatter, useTranslations } from 'next-intl'
 import {
   type ChangeEvent,
   type DragEvent,
   type KeyboardEvent,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from 'react'
+import { flushSync } from 'react-dom'
+import './library-transition.css'
 import { cn } from '@/shared/lib/cn'
 import { Button, buttonVariants } from '@/shared/ui/button'
-import { frostedHover, frostedPill } from '@/shared/ui/frosted'
+import { frostedHover, frostedPill, frostedToolbar } from '@/shared/ui/frosted'
+import { Toaster, toast } from '@/shared/ui/toast'
 import { readDroppedFiles } from '../model/asset-drop'
 import { type AssetItem, loadLocalAssets } from '../model/asset-loader'
 import {
@@ -21,8 +29,10 @@ import {
   useAssetsStore,
 } from '../model/assets-store'
 import {
+  getAssetDate,
   getFolderIndex,
   getFolderTrail,
+  getPhotoDateRange,
   groupPhotosByMonth,
   isInFolder,
   type LibraryLocation,
@@ -36,6 +46,8 @@ import {
   LibraryEditDialog,
   PhotoPreview,
 } from './library-dialogs'
+import { LibraryToolbar } from './library-toolbar'
+import { LibraryView } from './library-view'
 import { AlbumFolderTiles, PhotoColumns, PhotoList } from './photo-browser'
 import { PhotoFilmstrip } from './photo-filmstrip'
 import { PhotoGallery } from './photo-gallery'
@@ -51,36 +63,74 @@ const iconSizes: Record<number, string> = {
 const iconGridClass =
   'grid grid-cols-[repeat(auto-fill,minmax(min(100%,var(--photo-item-size)),1fr))] items-start gap-x-2 gap-y-3 sm:gap-y-4'
 
+function PaneScrollbar({ className }: { className: string }) {
+  return (
+    <ScrollArea.Scrollbar
+      data-scrollbar=''
+      className={cn(
+        'z-10 mb-1 w-3 px-0.75 opacity-0 transition-opacity hover:opacity-100 data-scrolling:opacity-100',
+        className,
+      )}
+    >
+      <ScrollArea.Thumb className='bg-foreground/45 hover:bg-foreground/65 w-full rounded-full' />
+    </ScrollArea.Scrollbar>
+  )
+}
+
 export function AssetsWorkspace() {
   const t = useTranslations('dashboard.assets')
   const format = useFormatter()
   const fileInput = useRef<HTMLInputElement>(null)
   const folderInput = useRef<HTMLInputElement>(null)
-  const browser = useRef<HTMLElement>(null)
+  const browser = useRef<HTMLDivElement>(null)
+  const panes = useRef<HTMLDivElement>(null)
+  const reducedMotion = useReducedMotion()
+  const inspector = useRef<HTMLDivElement>(null)
+  const toolbar = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const header = toolbar.current
+    const viewport = panes.current
+    if (!header || !viewport) return
+    const measure = () => {
+      viewport.style.setProperty('--toolbar-height', `${header.offsetHeight}px`)
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(header)
+    return () => observer.disconnect()
+  }, [])
   const importingRef = useRef(false)
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [importing, setImporting] = useState(false)
-  const [importNotice, setImportNotice] = useState<{
-    kind: 'empty' | 'partial'
-    count: number
-  } | null>(null)
   const [isDragging, setIsDragging] = useState(false)
   const [edit, setEdit] = useState<LibraryEdit | null>(null)
   const [previewId, setPreviewId] = useState<string | null>(null)
+  const libraryTransition = useRef<ViewTransition | null>(null)
+  const jumpTo = useRef<string | null>(null)
   const state = useAssetsStore()
 
-  const { assets, folderPaths, searchQuery, layout, zoom } = state
+  const {
+    assets,
+    folderPaths,
+    searchQuery,
+    layout,
+    zoom,
+    libraryScale,
+    libraryAspectGrid,
+    libraryFilterFavorites,
+  } = state
   const { sortBy, sortDir } = getLocationSort(state)
   const location = state.locations[state.locationIndex] ?? libraryRoot
+  const isLibrary = location.kind === 'library'
   const path = location.kind === 'folder' ? location.path : ''
   const query = searchQuery.trim().toLowerCase()
   const isSearching = query.length > 0
   const activeView = location.kind === 'map' ? 'map' : layout
   const showImportPrompt =
     !isSearching &&
+    !libraryFilterFavorites &&
     !assets.length &&
-    (location.kind === 'library' ||
-      (location.kind === 'folder' && !folderPaths.length))
+    (isLibrary || (location.kind === 'folder' && !folderPaths.length))
 
   const folderIndex = useMemo(
     () => getFolderIndex(assets, folderPaths),
@@ -113,14 +163,31 @@ export function AssetsWorkspace() {
       ? (trail.at(-1)?.name ?? t('all-albums'))
       : t(location.kind === 'map' ? 'map-title' : location.kind)
 
-  const visibleAssets = useMemo(
-    () =>
-      filterAndSortAssets(photosForLocation(assets, location, isSearching), {
+  const visibleAssets = useMemo(() => {
+    const base = filterAndSortAssets(
+      photosForLocation(assets, location, isSearching),
+      {
         searchQuery,
         sortBy,
         sortDir,
-      }),
-    [assets, location, isSearching, searchQuery, sortBy, sortDir],
+      },
+    )
+    return isLibrary && libraryFilterFavorites
+      ? base.filter((asset) => asset.flag === 'pick')
+      : base
+  }, [
+    assets,
+    location,
+    isSearching,
+    searchQuery,
+    sortBy,
+    sortDir,
+    isLibrary,
+    libraryFilterFavorites,
+  ])
+  const libraryDateRange = useMemo(
+    () => (isLibrary ? getPhotoDateRange(visibleAssets) : null),
+    [isLibrary, visibleAssets],
   )
   const collections = useMemo(
     () =>
@@ -135,9 +202,24 @@ export function AssetsWorkspace() {
     [collections, visibleAssets],
   )
 
-  const selectedAsset = visibleAssets.find(
+  const selectedPhoto = visibleAssets.find(
     (asset) => asset.id === state.selectedId,
   )
+  const selectedAsset =
+    isLibrary && libraryScale !== 'all' ? undefined : selectedPhoto
+
+  function updateToolbar() {
+    toolbar.current?.toggleAttribute(
+      'data-scrolled',
+      (browser.current?.scrollTop ?? 0) > 32 ||
+        (Boolean(selectedAsset) &&
+          (inspector.current?.scrollTop ?? 0) > 32 &&
+          window.matchMedia('(min-width: 80rem)').matches),
+    )
+  }
+
+  useLayoutEffect(updateToolbar)
+
   const preview = assets.find((asset) => asset.id === previewId)
   const showColumns = activeView === 'columns' && !isSearching
   const columns =
@@ -159,6 +241,158 @@ export function AssetsWorkspace() {
     if (browser.current) browser.current.scrollTop = 0
   }
 
+  useLayoutEffect(() => {
+    const viewport = browser.current
+    const anchor = jumpTo.current
+    if (!viewport || !anchor) return
+    jumpTo.current = null
+    const destination =
+      libraryScale === 'all' &&
+      (selectedAsset ??
+        visibleAssets.find((item) =>
+          getAssetDate(item).toISOString().startsWith(anchor),
+        ))
+    const target = destination
+      ? viewport.querySelector<HTMLElement>(
+          `[data-asset-id="${CSS.escape(destination.id)}"]`,
+        )
+      : viewport.querySelector<HTMLElement>(`[data-period^="${anchor}"]`)
+    if (!target) return
+    target.dataset.timeAnchor = ''
+    // A landscape button can sit well below the top of a mixed-aspect row.
+    const cell = target.closest('[data-photo-cell]') ?? target
+    cell.scrollIntoView({ block: 'start' })
+    target.focus({ preventScroll: true })
+  }, [libraryScale, selectedAsset, visibleAssets])
+
+  // Run after the date jump so the first visible row is ready to paint even
+  // when the destination is far down the timeline.
+  useLayoutEffect(() => {
+    const viewport = browser.current
+    if (!viewport || !isLibrary) return
+    const { top, bottom } = viewport.getBoundingClientRect()
+    const cells = viewport.querySelectorAll<HTMLElement>(
+      libraryScale === 'all' ? '[data-photo-cell]' : '[data-period]',
+    )
+    for (const cell of cells) {
+      const bounds = cell.getBoundingClientRect()
+      if (bounds.top >= bottom) break
+      if (bounds.bottom <= top) continue
+      const image = cell.querySelector('img')
+      if (!image) continue
+      image.decoding = 'sync'
+      image.loading = 'eager'
+    }
+  }, [isLibrary, libraryScale])
+
+  function handleLibraryScaleChange(
+    scale: typeof libraryScale,
+    cover?: AssetItem,
+  ) {
+    if (libraryTransition.current) {
+      libraryTransition.current.skipTransition()
+      libraryTransition.current = null
+      delete document.documentElement.dataset.libraryTransition
+    }
+    if (scale === libraryScale) return
+    const transitionPhoto = cover ?? selectedPhoto
+    let date = transitionPhoto && getAssetDate(transitionPhoto).toISOString()
+    const viewport = browser.current
+    if (!date && viewport && viewport.scrollTop > 0) {
+      const top = toolbar.current?.getBoundingClientRect().bottom ?? 0
+      const bottom = viewport.getBoundingClientRect().bottom
+      const inView = (node: HTMLElement) => {
+        const rect = node.getBoundingClientRect()
+        return rect.bottom > top && rect.top < bottom
+      }
+      // A row can straddle two months. Prefer the actual destination while it is visible.
+      const anchor = viewport.querySelector<HTMLElement>('[data-time-anchor]')
+      const visible =
+        anchor && inView(anchor)
+          ? anchor
+          : Array.from(
+              viewport.querySelectorAll<HTMLElement>(
+                '[data-period], [data-asset-id]',
+              ),
+            ).find(inView)
+      date = visible?.dataset.period
+      if (!date && visible) {
+        const asset = visibleAssets.find(
+          (item) => item.id === visible.dataset.assetId,
+        )
+        if (asset) date = getAssetDate(asset).toISOString()
+      }
+    }
+    const update = () => {
+      if (date) jumpTo.current = date.slice(0, scale === 'years' ? 4 : 7)
+      if (cover && scale === 'months' && selectedPhoto?.id !== cover.id)
+        state.selectAsset(null)
+      if (cover && scale === 'all') {
+        state.setSortBy('dateTaken')
+        state.selectAsset(cover.id)
+      }
+      state.setLibraryScale(scale)
+    }
+
+    if (
+      !visibleAssets.length ||
+      !document.startViewTransition ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      update()
+      return
+    }
+
+    const findCover = () =>
+      transitionPhoto
+        ? viewport?.querySelector<HTMLImageElement>(
+            `[data-photo-id="${CSS.escape(transitionPhoto.id)}"]`,
+          )
+        : null
+    const source = findCover()
+    let destination: HTMLImageElement | null | undefined
+    if (source) source.style.viewTransitionName = 'library-cover'
+    const root = document.documentElement
+    root.dataset.libraryTransition = !transitionPhoto
+      ? 'tabs'
+      : scale === 'months' || (scale === 'years' && libraryScale === 'all')
+        ? 'expand'
+        : 'collapse'
+    const transition = document.startViewTransition(async () => {
+      if (libraryTransition.current !== transition) return
+      flushSync(update)
+      if (!transitionPhoto && viewport) {
+        // The layout effect marks only the destination viewport as eager.
+        // Keep the old frame until decoding finishes, with a cap for large files.
+        const images = viewport.querySelectorAll<HTMLImageElement>(
+          'img[data-photo-id][loading="eager"]',
+        )
+        await Promise.race([
+          Promise.allSettled(Array.from(images, (image) => image.decode())),
+          new Promise((resolve) => window.setTimeout(resolve, 90)),
+        ])
+        return
+      }
+      destination = findCover()
+      if (destination) {
+        destination.style.viewTransitionName = 'library-cover'
+        destination.loading = 'eager'
+      }
+    })
+    libraryTransition.current = transition
+    transition.finished.finally(() => {
+      if (source) source.style.viewTransitionName = ''
+      if (destination) destination.style.viewTransitionName = ''
+      if (libraryTransition.current !== transition) return
+      libraryTransition.current = null
+      delete root.dataset.libraryTransition
+    })
+  }
+
+  function handleOpenPeriod(cover: AssetItem) {
+    handleLibraryScaleChange(libraryScale === 'years' ? 'months' : 'all', cover)
+  }
+
   function openFolder(folder: string) {
     navigate({ kind: 'folder', path: folder })
   }
@@ -172,6 +406,11 @@ export function AssetsWorkspace() {
     if (event.altKey || event.ctrlKey || event.metaKey) return
     const target = event.target
     if (!(target instanceof HTMLElement)) return
+    if (event.key === 'Escape' && (state.selectedFolder || selectedPhoto)) {
+      event.preventDefault()
+      state.selectAsset(null)
+      return
+    }
     const id = target.closest<HTMLElement>('[data-asset-id]')?.dataset.assetId
     const index = orderedAssets.findIndex((asset) => asset.id === id)
     const focused = orderedAssets[index]
@@ -179,11 +418,6 @@ export function AssetsWorkspace() {
     if (event.key === ' ' || event.key === 'Enter') {
       event.preventDefault()
       openPreview(focused)
-      return
-    }
-    if (event.key === 'Escape' && selectedAsset) {
-      event.preventDefault()
-      state.selectAsset(null)
       return
     }
     const step =
@@ -216,24 +450,73 @@ export function AssetsWorkspace() {
     if (importingRef.current) return
     importingRef.current = true
     setImporting(true)
-    setImportNotice(null)
+    const id = toast.add({ type: 'loading', title: t('import-preparing') })
     try {
       const { files, paths } = await getFiles()
-      const loaded = await loadLocalAssets(files, paths)
-      state.addAssets(loaded, path)
-      if (loaded.length === 0) setImportNotice({ kind: 'empty', count: 0 })
-      else if (loaded.length < files.length)
-        setImportNotice({
-          kind: 'partial',
-          count: files.length - loaded.length,
+      let insertAt = 0
+      const { imported, failed } = await loadLocalAssets(
+        files,
+        paths,
+        (processed, total, asset) => {
+          if (asset) state.addAssets([asset], path, insertAt++)
+          toast.update(id, {
+            title: t('import-processing', { processed, total }),
+          })
+        },
+      )
+      if (failed.length) {
+        toast.update(id, {
+          type: imported ? 'warning' : 'error',
+          title: t('import-skipped', { imported, count: failed.length }),
+          description: t('import-failed-file', { name: failed[0] }),
         })
+      } else if (imported) {
+        toast.update(id, {
+          type: 'success',
+          title: t('import-complete', { count: imported }),
+        })
+      } else {
+        toast.update(id, { type: 'error', title: t('import-empty') })
+      }
     } catch {
-      setImportNotice({ kind: 'empty', count: 0 })
+      toast.update(id, { type: 'error', title: t('import-error') })
     } finally {
       importingRef.current = false
       setImporting(false)
     }
   }
+
+  const loadDevPhotos = useEffectEvent(async (signal: AbortSignal) => {
+    const response = await fetch('/api/dev-photos', { signal })
+    if (!response.ok) return
+    const data = await response.formData()
+    if (signal.aborted || useAssetsStore.getState().assets.length) return
+    const files: File[] = []
+    for (const [modified, file] of data) {
+      if (typeof file === 'string') continue
+      files.push(
+        new File([file], file.name, {
+          lastModified: Number(modified),
+          type: file.type,
+        }),
+      )
+    }
+    if (files.length) await runImport(async () => ({ files }))
+  })
+
+  useEffect(() => {
+    if (
+      process.env.NODE_ENV !== 'development' ||
+      useAssetsStore.getState().assets.length
+    )
+      return
+    const controller = new AbortController()
+    void loadDevPhotos(controller.signal).catch((error) => {
+      if (!controller.signal.aborted)
+        console.warn('Could not load .dev-photos', error)
+    })
+    return () => controller.abort()
+  }, [])
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.currentTarget.files ?? [])
@@ -272,7 +555,6 @@ export function AssetsWorkspace() {
     assets: visibleAssets,
     selectedId: selectedAsset?.id ?? null,
     onSelect: state.selectAsset,
-    onPreview: openPreview,
   }
 
   return (
@@ -283,6 +565,7 @@ export function AssetsWorkspace() {
       onDragOver={handleDragOver}
       onDrop={handleDrop}
     >
+      <Toaster timeout={3500} />
       <input
         accept='image/*'
         className='hidden'
@@ -326,269 +609,398 @@ export function AssetsWorkspace() {
               />
             </div>
           ) : null}
-          <PhotosToolbar
-            sidebarOpen={sidebarOpen}
-            onExpand={() => setSidebarOpen(true)}
-            currentName={currentName}
-            folderLocation={location.kind === 'folder'}
-            importing={importing}
-            onImportFiles={() => fileInput.current?.click()}
-            onImportFolder={() => folderInput.current?.click()}
-            openFolder={openFolder}
-            openPreview={openPreview}
-            selectedAsset={selectedAsset}
-            setEdit={setEdit}
-            trail={trail}
-          />
-
-          {importNotice ? (
-            <p
-              className='text-muted-foreground bg-muted/40 border-border border-b px-4 py-2 text-xs'
-              role='status'
-            >
-              {importNotice.kind === 'empty'
-                ? t('import-empty')
-                : t('import-skipped', { count: importNotice.count })}
-            </p>
-          ) : null}
-
           <div
+            ref={toolbar}
             className={cn(
-              'relative flex min-h-0 flex-1 flex-col overflow-hidden xl:flex-row',
+              'library-toolbar group/toolbar relative z-20 shrink-0',
               location.kind === 'map' && 'pointer-events-none',
             )}
           >
-            <section
-              aria-label={currentName}
-              className={cn(
-                'focus-visible:ring-ring min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain outline-none focus-visible:ring-1 focus-visible:ring-inset',
-                location.kind === 'map'
-                  ? 'pointer-events-none overflow-hidden p-0'
-                  : 'p-3 sm:p-4',
-              )}
-              onKeyDown={handleBrowserKey}
-              ref={browser}
-            >
-              {location.kind === 'map' ? null : !visibleFolders.length &&
-                !visibleAssets.length &&
-                !(showColumns && path) ? (
-                <div className='flex min-h-full flex-col items-center justify-center gap-2 px-5 py-6 text-center'>
-                  <div className='text-muted-foreground mb-1 flex size-12 items-center justify-center'>
-                    <FolderOpen
-                      aria-hidden='true'
-                      className='size-10 stroke-[1.25]'
-                    />
-                  </div>
-                  <h3 className='text-sm font-semibold'>
-                    {isSearching
-                      ? t('no-results')
-                      : t(showImportPrompt ? 'empty-title' : 'empty-location')}
-                  </h3>
-                  {showImportPrompt ? (
-                    <>
-                      <p className='text-muted-foreground max-w-xs text-xs leading-relaxed'>
-                        {t('empty-description')}
-                      </p>
-                      <Button
-                        className={cn('mt-2', frostedPill, frostedHover)}
-                        disabled={importing}
-                        onClick={() => folderInput.current?.click()}
-                        size='default'
-                        type='button'
-                        variant='ghost'
-                      >
-                        <FolderInput />
-                        {t('import-folder')}
-                      </Button>
-                    </>
-                  ) : null}
-                </div>
-              ) : collections ? (
-                <div className={cn('flex flex-col gap-7', iconSizes[zoom])}>
-                  {collections.map(([month, items]) => (
-                    <section key={month}>
-                      <h3 className='mb-3 text-base font-semibold'>
-                        {format.dateTime(new Date(`${month}-01T00:00:00Z`), {
-                          year: 'numeric',
-                          month: 'long',
-                          timeZone: 'UTC',
-                        })}
-                      </h3>
-                      {layout === 'columns' ? (
-                        <PhotoColumns
-                          {...fileProps}
-                          assets={items}
-                          columns={[
-                            { name: currentName, path: month, folders: [] },
-                          ]}
-                          onOpen={openFolder}
-                        />
-                      ) : layout === 'list' ? (
-                        <PhotoList
-                          {...fileProps}
-                          assets={items}
-                          folders={[]}
-                          onOpen={openFolder}
-                          showPath
-                        />
-                      ) : layout === 'filmstrip' ? (
-                        <PhotoFilmstrip
-                          {...fileProps}
-                          assets={items}
-                          folders={[]}
-                          onOpen={openFolder}
-                        />
-                      ) : (
-                        <div
-                          className={
-                            layout === 'grid' ? iconGridClass : undefined
-                          }
-                        >
-                          <PhotoGallery
-                            {...fileProps}
-                            items={items}
-                            layout={layout}
-                            showInspector={Boolean(selectedAsset)}
-                            zoom={zoom}
-                          />
-                        </div>
-                      )}
-                    </section>
-                  ))}
-                </div>
-              ) : showColumns ? (
-                <PhotoColumns
-                  {...fileProps}
-                  columns={columns}
-                  onOpen={openFolder}
-                />
-              ) : layout === 'filmstrip' ? (
-                <PhotoFilmstrip
-                  {...fileProps}
-                  folders={visibleFolders}
-                  onOpen={openFolder}
-                />
-              ) : layout === 'list' || layout === 'columns' || isSearching ? (
-                <PhotoList
-                  {...fileProps}
-                  folders={visibleFolders}
-                  onOpen={openFolder}
-                  showPath={isSearching || location.kind !== 'folder'}
-                />
-              ) : (
-                <div
-                  className={cn(
-                    layout === 'grid' ? iconGridClass : 'flex flex-col gap-5',
-                    iconSizes[zoom],
-                  )}
-                >
-                  {visibleFolders.length > 0 ? (
-                    layout === 'grid' ? (
-                      <AlbumFolderTiles
-                        folders={visibleFolders}
-                        onOpen={openFolder}
-                      />
-                    ) : (
-                      <div className={iconGridClass}>
-                        <AlbumFolderTiles
-                          folders={visibleFolders}
-                          onOpen={openFolder}
-                        />
-                      </div>
-                    )
-                  ) : null}
-                  {visibleAssets.length > 0 ? (
-                    <PhotoGallery
-                      items={visibleAssets}
-                      layout={layout}
-                      onPreview={openPreview}
-                      onSelect={state.selectAsset}
-                      selectedId={selectedAsset?.id ?? null}
-                      showInspector={Boolean(selectedAsset)}
-                      zoom={zoom}
-                    />
-                  ) : null}
-                </div>
-              )}
-            </section>
-
-            {selectedAsset ? (
-              <AssetInspector
-                className={
-                  location.kind === 'map' ? 'pointer-events-auto' : undefined
-                }
-                asset={selectedAsset}
-                key={selectedAsset.id}
-                onAddTag={state.addTag}
-                onRemoveTag={state.removeTag}
-                onSetDescription={state.setDescription}
-                onSetFlag={state.setFlag}
-                onSetRating={state.setRating}
+            {location.kind !== 'map' && (
+              <div
+                aria-hidden='true'
+                className={cn(
+                  frostedToolbar,
+                  'pointer-events-none absolute inset-0 -z-10 opacity-0 transition-opacity duration-150 group-data-scrolled/toolbar:opacity-100',
+                )}
               />
-            ) : null}
+            )}
+            {isLibrary ? (
+              <LibraryToolbar
+                dateRange={libraryDateRange}
+                importing={importing}
+                onExpand={() => setSidebarOpen(true)}
+                onImportFiles={() => fileInput.current?.click()}
+                onImportFolder={() => folderInput.current?.click()}
+                onScaleChange={handleLibraryScaleChange}
+                openPreview={openPreview}
+                selectedAsset={selectedAsset}
+                setEdit={setEdit}
+                sidebarOpen={sidebarOpen}
+              />
+            ) : (
+              <PhotosToolbar
+                sidebarOpen={sidebarOpen}
+                onExpand={() => setSidebarOpen(true)}
+                currentName={currentName}
+                folderLocation={location.kind === 'folder'}
+                importing={importing}
+                onImportFiles={() => fileInput.current?.click()}
+                onImportFolder={() => folderInput.current?.click()}
+                openFolder={openFolder}
+                openPreview={openPreview}
+                selectedAsset={selectedAsset}
+                setEdit={setEdit}
+                trail={trail}
+              />
+            )}
           </div>
 
-          <footer
+          <div
+            ref={panes}
             className={cn(
-              'text-muted-foreground flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-1 text-xs sm:px-4',
-              location.kind === 'map'
-                ? 'pointer-events-none relative z-10 border-transparent bg-transparent [&_a]:pointer-events-auto'
-                : 'border-border border-t',
+              'library-content relative flex min-h-0 flex-1 flex-col [--inset:calc(var(--toolbar-height)+2rem)] xl:flex-row',
+              location.kind === 'map' ? 'pointer-events-none' : 'pt-8',
             )}
+            onClickCapture={(event) => {
+              if (
+                (!state.selectedId && !state.selectedFolder) ||
+                !(event.target instanceof Element)
+              )
+                return
+              if (
+                event.target.closest(
+                  'aside, button, a, input, figure img, [data-asset-id], [data-scrollbar]',
+                )
+              )
+                return
+              state.selectAsset(null)
+            }}
           >
-            <div className='flex min-w-0 items-center gap-2'>
-              <span className='shrink-0 tabular-nums'>
-                {t('item-count', {
-                  count:
-                    visibleAssets.length +
-                    (location.kind !== 'map' ? visibleFolders.length : 0),
-                })}
-              </span>
-              {selectedAsset ? (
-                <a
-                  className={cn(
-                    buttonVariants({ size: 'xs', variant: 'ghost' }),
-                    'max-w-52 min-w-0',
-                  )}
-                  download={selectedAsset.name}
-                  href={selectedAsset.url}
-                  title={t('download')}
+            <ScrollArea.Root
+              className={cn(
+                'relative min-h-0 min-w-0 flex-1 overflow-hidden',
+                location.kind !== 'map' && '-mt-(--inset)',
+              )}
+            >
+              <ScrollArea.Viewport
+                role='region'
+                aria-label={currentName}
+                className={cn(
+                  'focus-visible:ring-ring size-full overscroll-contain outline-none focus-visible:ring-1 focus-visible:ring-inset',
+                  location.kind === 'map'
+                    ? 'pointer-events-none overflow-hidden'
+                    : 'scroll-pt-(--inset) pt-(--inset)',
+                  !isLibrary &&
+                    location.kind !== 'map' &&
+                    'px-3 pb-3 sm:px-4 sm:pb-4',
+                )}
+                onScroll={updateToolbar}
+                onKeyDown={handleBrowserKey}
+                ref={browser}
+              >
+                <ScrollArea.Content
+                  className='grid min-h-full grid-cols-1'
+                  style={{ minWidth: 0 }}
                 >
-                  <Download aria-hidden='true' />
-                  <span className='truncate'>{selectedAsset.name}</span>
-                </a>
-              ) : null}
-            </div>
-            <div className='flex items-center gap-1.5'>
-              {location.kind !== 'map' &&
-              layout !== 'list' &&
-              layout !== 'columns' &&
-              layout !== 'filmstrip' &&
-              !isSearching &&
-              visibleAssets.length ? (
-                <>
-                  <label
-                    className='text-muted-foreground hidden text-xs sm:inline'
-                    htmlFor='photo-zoom'
+                  {location.kind === 'map' ? null : !visibleFolders.length &&
+                    !visibleAssets.length &&
+                    !(showColumns && path) ? (
+                    <div className='flex min-h-full flex-col items-center justify-center gap-2 px-5 py-6 text-center'>
+                      <div className='text-muted-foreground mb-1 flex size-12 items-center justify-center'>
+                        <FolderOpen
+                          aria-hidden='true'
+                          className='size-10 stroke-[1.25]'
+                        />
+                      </div>
+                      <h3 className='text-sm font-semibold'>
+                        {isSearching || libraryFilterFavorites
+                          ? t('no-results')
+                          : t(
+                              showImportPrompt
+                                ? 'empty-title'
+                                : 'empty-location',
+                            )}
+                      </h3>
+                      {showImportPrompt ? (
+                        <>
+                          <p className='text-muted-foreground max-w-xs text-xs leading-relaxed'>
+                            {t('empty-description')}
+                          </p>
+                          <Button
+                            className={cn('mt-2', frostedPill, frostedHover)}
+                            disabled={importing}
+                            onClick={() => folderInput.current?.click()}
+                            size='default'
+                            type='button'
+                            variant='ghost'
+                          >
+                            <FolderInput />
+                            {t('import-folder')}
+                          </Button>
+                        </>
+                      ) : null}
+                    </div>
+                  ) : isLibrary ? (
+                    <LibraryView
+                      ascending={sortDir === 'asc'}
+                      aspectGrid={libraryAspectGrid}
+                      assets={visibleAssets}
+                      importing={importing}
+                      onOpenPeriod={handleOpenPeriod}
+                      onSelect={state.selectAsset}
+                      scale={libraryScale}
+                      selectedId={selectedPhoto?.id ?? null}
+                      zoom={zoom}
+                    />
+                  ) : collections ? (
+                    <div className={cn('flex flex-col gap-7', iconSizes[zoom])}>
+                      {collections.map(([month, items]) => (
+                        <section key={month}>
+                          <h3 className='mb-3 text-base font-semibold'>
+                            {format.dateTime(
+                              new Date(`${month}-01T00:00:00Z`),
+                              {
+                                year: 'numeric',
+                                month: 'long',
+                                timeZone: 'UTC',
+                              },
+                            )}
+                          </h3>
+                          {layout === 'columns' ? (
+                            <PhotoColumns
+                              {...fileProps}
+                              assets={items}
+                              columns={[
+                                { name: currentName, path: month, folders: [] },
+                              ]}
+                              onOpen={openFolder}
+                            />
+                          ) : layout === 'list' ? (
+                            <PhotoList
+                              {...fileProps}
+                              assets={items}
+                              folders={[]}
+                              onOpen={openFolder}
+                              showPath
+                            />
+                          ) : layout === 'filmstrip' ? (
+                            <PhotoFilmstrip
+                              {...fileProps}
+                              assets={items}
+                              folders={[]}
+                              onOpen={openFolder}
+                            />
+                          ) : (
+                            <div
+                              className={
+                                layout === 'grid' ? iconGridClass : undefined
+                              }
+                            >
+                              <PhotoGallery
+                                {...fileProps}
+                                items={items}
+                                layout={layout}
+                                showInspector={Boolean(selectedAsset)}
+                                zoom={zoom}
+                              />
+                            </div>
+                          )}
+                        </section>
+                      ))}
+                    </div>
+                  ) : showColumns ? (
+                    <PhotoColumns
+                      {...fileProps}
+                      columns={columns}
+                      onOpen={openFolder}
+                    />
+                  ) : layout === 'filmstrip' ? (
+                    <PhotoFilmstrip
+                      {...fileProps}
+                      folders={visibleFolders}
+                      onOpen={openFolder}
+                    />
+                  ) : layout === 'list' ||
+                    layout === 'columns' ||
+                    isSearching ? (
+                    <PhotoList
+                      {...fileProps}
+                      folders={visibleFolders}
+                      onOpen={openFolder}
+                      showPath={isSearching || location.kind !== 'folder'}
+                    />
+                  ) : (
+                    <div
+                      className={cn(
+                        layout === 'grid'
+                          ? iconGridClass
+                          : 'flex flex-col gap-5',
+                        iconSizes[zoom],
+                      )}
+                    >
+                      {visibleFolders.length > 0 ? (
+                        layout === 'grid' ? (
+                          <AlbumFolderTiles
+                            folders={visibleFolders}
+                            onOpen={openFolder}
+                          />
+                        ) : (
+                          <div className={iconGridClass}>
+                            <AlbumFolderTiles
+                              folders={visibleFolders}
+                              onOpen={openFolder}
+                            />
+                          </div>
+                        )
+                      ) : null}
+                      {visibleAssets.length > 0 ? (
+                        <PhotoGallery
+                          items={visibleAssets}
+                          layout={layout}
+                          onSelect={state.selectAsset}
+                          selectedId={selectedAsset?.id ?? null}
+                          showInspector={Boolean(selectedAsset)}
+                          zoom={zoom}
+                        />
+                      ) : null}
+                    </div>
+                  )}
+                </ScrollArea.Content>
+              </ScrollArea.Viewport>
+              <PaneScrollbar className='mt-(--inset)' />
+              <ScrollArea.Scrollbar
+                data-scrollbar=''
+                orientation='horizontal'
+                className='z-10 h-3 py-0.75 opacity-0 transition-opacity hover:opacity-100 data-scrolling:opacity-100'
+              >
+                <ScrollArea.Thumb className='bg-foreground/45 h-full rounded-full' />
+              </ScrollArea.Scrollbar>
+            </ScrollArea.Root>
+
+            {/* A scale change already animates the whole library via View Transition. */}
+            <AnimatePresence
+              initial={false}
+              key={isLibrary ? libraryScale : location.kind}
+            >
+              {selectedAsset ? (
+                <motion.div
+                  key='inspector'
+                  className={cn(
+                    'min-h-0 shrink-0 basis-[calc(44%*var(--reveal))] overflow-hidden xl:basis-[calc(20rem*var(--reveal))]',
+                    location.kind !== 'map' && 'xl:-mt-(--inset)',
+                  )}
+                  initial={{ '--reveal': 0, opacity: 0 }}
+                  animate={{ '--reveal': 1, opacity: 1 }}
+                  exit={{ '--reveal': 0, opacity: 0 }}
+                  transition={{
+                    duration: reducedMotion ? 0 : 0.24,
+                    ease: [0.22, 0.72, 0.22, 1],
+                  }}
+                >
+                  <ScrollArea.Root
+                    className={cn(
+                      'border-border xl:before:bg-border relative h-full min-h-0 w-full overflow-hidden border-t xl:w-80 xl:border-t-0 xl:before:absolute xl:before:inset-y-0 xl:before:left-0 xl:before:w-px dark:border-[#333333] dark:xl:before:bg-[#333333]',
+                      location.kind === 'map'
+                        ? 'bg-background pointer-events-auto dark:bg-[#1e1e1e]'
+                        : 'xl:before:top-(--inset)',
+                    )}
                   >
-                    {t('zoom')}
-                  </label>
-                  <input
-                    aria-label={t('zoom')}
-                    className='accent-foreground w-16'
-                    id='photo-zoom'
-                    max={5}
-                    min={1}
-                    onChange={(event) =>
-                      state.setZoom(6 - event.currentTarget.valueAsNumber)
-                    }
-                    type='range'
-                    value={6 - zoom}
-                  />
-                </>
+                    <ScrollArea.Viewport
+                      ref={inspector}
+                      aria-label={t('inspector.properties')}
+                      className={cn(
+                        'size-full overscroll-contain',
+                        location.kind !== 'map' &&
+                          'xl:scroll-pt-(--inset) xl:py-(--inset)',
+                      )}
+                      onScroll={updateToolbar}
+                    >
+                      <ScrollArea.Content style={{ minWidth: 0 }}>
+                        <AssetInspector
+                          asset={selectedAsset}
+                          onAddTag={state.addTag}
+                          onRemoveTag={state.removeTag}
+                          onSetDescription={state.setDescription}
+                          onSetFlag={state.setFlag}
+                          onSetRating={state.setRating}
+                        />
+                      </ScrollArea.Content>
+                    </ScrollArea.Viewport>
+                    <PaneScrollbar
+                      className={
+                        location.kind === 'map' ? '' : 'xl:mt-(--inset)'
+                      }
+                    />
+                  </ScrollArea.Root>
+                </motion.div>
               ) : null}
-            </div>
-          </footer>
+            </AnimatePresence>
+          </div>
+
+          {isLibrary ? null : (
+            <footer
+              className={cn(
+                'text-muted-foreground flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-1 text-xs sm:px-4',
+                location.kind === 'map'
+                  ? 'pointer-events-none relative z-10 border-transparent bg-transparent [&_a]:pointer-events-auto'
+                  : 'border-border border-t',
+              )}
+            >
+              <div className='flex min-w-0 items-center gap-2'>
+                <span className='shrink-0 tabular-nums'>
+                  {t('item-count', {
+                    count:
+                      visibleAssets.length +
+                      (location.kind !== 'map' ? visibleFolders.length : 0),
+                  })}
+                </span>
+                {selectedAsset ? (
+                  <a
+                    className={cn(
+                      buttonVariants({ size: 'xs', variant: 'ghost' }),
+                      'max-w-52 min-w-0',
+                    )}
+                    download={selectedAsset.name}
+                    href={selectedAsset.url}
+                    title={t('download')}
+                  >
+                    <Download aria-hidden='true' />
+                    <span className='truncate'>{selectedAsset.name}</span>
+                  </a>
+                ) : null}
+              </div>
+              <div className='flex items-center gap-1.5'>
+                {location.kind !== 'map' &&
+                layout !== 'list' &&
+                layout !== 'columns' &&
+                layout !== 'filmstrip' &&
+                !isSearching &&
+                visibleAssets.length ? (
+                  <>
+                    <label
+                      className='text-muted-foreground hidden text-xs sm:inline'
+                      htmlFor='photo-zoom'
+                    >
+                      {t('zoom')}
+                    </label>
+                    <input
+                      aria-label={t('zoom')}
+                      className='accent-foreground w-16'
+                      id='photo-zoom'
+                      max={5}
+                      min={1}
+                      onChange={(event) =>
+                        state.setZoom(6 - event.currentTarget.valueAsNumber)
+                      }
+                      type='range'
+                      value={6 - zoom}
+                    />
+                  </>
+                ) : null}
+              </div>
+            </footer>
+          )}
         </div>
       </div>
 

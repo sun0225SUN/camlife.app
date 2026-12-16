@@ -321,7 +321,7 @@ export function PhotosSidebar({
   )
 }
 
-function PhotosSidebarToggle({
+export function PhotosSidebarToggle({
   open,
   onClick,
 }: {
@@ -392,9 +392,8 @@ export function PhotosToolbar({
     <header
       className={cn(
         'flex shrink-0 flex-col gap-1.5 px-2 pb-2 sm:flex-row sm:items-center sm:gap-2 sm:px-3 sm:pb-0',
-        isMap
-          ? 'pointer-events-none relative z-10 bg-transparent [&_a]:pointer-events-auto [&_button]:pointer-events-auto [&_input]:pointer-events-auto'
-          : 'bg-background dark:bg-[#1e1e1e]',
+        isMap &&
+          'pointer-events-none relative z-10 bg-transparent [&_a]:pointer-events-auto [&_button]:pointer-events-auto [&_input]:pointer-events-auto',
       )}
     >
       <div className='flex h-12 min-w-0 flex-1 items-center gap-2'>

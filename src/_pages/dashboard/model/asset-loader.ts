@@ -116,6 +116,7 @@ function decodeImage(url: string): Promise<HTMLImageElement> {
 }
 
 function isImageFile(file: File): boolean {
+  if (file.name.startsWith('._')) return false
   if (file.type.startsWith('image/')) return true
   return /\.(jpe?g|png|webp|gif|avif|heic|heif|bmp|tiff?)$/i.test(file.name)
 }
@@ -180,14 +181,14 @@ function createThumbnailUrl(
   })
 }
 
-export async function loadLocalAsset(
+async function loadLocalAsset(
   file: File,
+  importedAt: number,
   sourcePath?: string,
 ): Promise<AssetItem | null> {
-  if (!isImageFile(file)) return null
-
-  const url = URL.createObjectURL(file)
+  let url: string | undefined
   try {
+    url = URL.createObjectURL(file)
     const [image, exif] = await Promise.all([
       decodeImage(url),
       readAssetExif(file),
@@ -208,7 +209,7 @@ export async function loadLocalAsset(
       folder,
       relativePath,
       lastModified: file.lastModified,
-      importedAt: Date.now(),
+      importedAt,
       rating: 0,
       flag: 'none',
       description: '',
@@ -216,28 +217,33 @@ export async function loadLocalAsset(
       exif,
     }
   } catch {
-    URL.revokeObjectURL(url)
+    if (url) URL.revokeObjectURL(url)
     return null
   }
 }
 
 export async function loadLocalAssets(
-  files: FileList | File[],
-  paths?: ReadonlyMap<File, string>,
+  files: File[],
+  paths: ReadonlyMap<File, string> | undefined,
+  onProgress: (processed: number, total: number, asset?: AssetItem) => void,
 ) {
-  const fileArray = Array.from(files)
-  const loaded: AssetItem[] = []
-  const batchSize = 6
+  // Equal import times preserve the batch order when sorting by newest first.
+  const importedAt = Date.now()
+  const photos = files.filter(isImageFile)
+  const failed: string[] = []
+  let processed = 0
+  let next = 0
 
-  for (let i = 0; i < fileArray.length; i += batchSize) {
-    const batch = fileArray.slice(i, i + batchSize)
-    const results = await Promise.all(
-      batch.map((file) => loadLocalAsset(file, paths?.get(file))),
-    )
-    for (const item of results) {
-      if (item) loaded.push(item)
+  async function worker() {
+    while (next < photos.length) {
+      const file = photos[next++]
+      const asset = await loadLocalAsset(file, importedAt, paths?.get(file))
+      if (!asset) failed.push(file.name)
+      onProgress(++processed, photos.length, asset ?? undefined)
     }
   }
 
-  return loaded
+  if (photos.length) onProgress(0, photos.length)
+  await Promise.all(Array.from({ length: Math.min(6, photos.length) }, worker))
+  return { imported: photos.length - failed.length, failed }
 }

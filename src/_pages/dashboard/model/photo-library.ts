@@ -35,21 +35,89 @@ export function photosForLocation(
   }
 }
 
+export function getAssetDate(asset: AssetItem): Date {
+  const taken = asset.exif.dateTaken?.trim()
+  if (taken) {
+    const match = taken.match(
+      /^(\d{4})[-:](\d{2})[-:](\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?/,
+    )
+    if (match) {
+      const [, y, m, d, hh = '00', mm = '00', ss = '00'] = match
+      const parsed = new Date(
+        Date.UTC(
+          Number(y),
+          Number(m) - 1,
+          Number(d),
+          Number(hh),
+          Number(mm),
+          Number(ss),
+        ),
+      )
+      if (!Number.isNaN(parsed.getTime())) return parsed
+    }
+  }
+  return new Date(asset.lastModified || asset.importedAt)
+}
+
+export function getPhotoDateRange(
+  assets: readonly AssetItem[],
+): { start: Date; end: Date } | null {
+  if (assets.length === 0) return null
+  let minTime = Number.POSITIVE_INFINITY
+  let maxTime = Number.NEGATIVE_INFINITY
+  for (const asset of assets) {
+    const time = getAssetDate(asset).getTime()
+    if (time < minTime) minTime = time
+    if (time > maxTime) maxTime = time
+  }
+  if (!Number.isFinite(minTime) || !Number.isFinite(maxTime)) return null
+  return { start: new Date(minTime), end: new Date(maxTime) }
+}
+
+export function groupPhotosByYear(assets: AssetItem[]) {
+  const groups = new Map<string, AssetItem[]>()
+  for (const asset of assets) {
+    const year = getAssetDate(asset).toISOString().slice(0, 4)
+    const photos = groups.get(year) ?? []
+    photos.push(asset)
+    groups.set(year, photos)
+  }
+  return [...groups].sort(([a], [b]) => b.localeCompare(a))
+}
+
 export function groupPhotosByMonth(assets: AssetItem[]) {
   const groups = new Map<string, AssetItem[]>()
   for (const asset of assets) {
-    const taken = asset.exif.dateTaken?.slice(0, 7)
-    const month =
-      taken && /^\d{4}-(0[1-9]|1[0-2])$/.test(taken)
-        ? taken
-        : new Date(asset.lastModified || asset.importedAt)
-            .toISOString()
-            .slice(0, 7)
+    const month = getAssetDate(asset).toISOString().slice(0, 7)
     const photos = groups.get(month) ?? []
     photos.push(asset)
     groups.set(month, photos)
   }
   return [...groups].sort(([a], [b]) => b.localeCompare(a))
+}
+
+export function getPeriodCover(
+  items: AssetItem[],
+  selectedId: string | null = null,
+) {
+  const candidates = items.filter(
+    (item) => item.id === selectedId || item.flag !== 'reject',
+  )
+  const pool = candidates.length ? candidates : items
+  const ranked = pool
+    .map((item) => ({
+      item,
+      date: getAssetDate(item).toISOString(),
+    }))
+    .sort(
+      (a, b) =>
+        Number(b.item.id === selectedId) - Number(a.item.id === selectedId) ||
+        Number(b.item.flag === 'pick') - Number(a.item.flag === 'pick') ||
+        b.item.rating - a.item.rating ||
+        b.date.localeCompare(a.date) ||
+        a.item.relativePath.localeCompare(b.item.relativePath),
+    )
+  return ranked[0]?.item
 }
 
 export function folderPath(parent: string, name: string) {
