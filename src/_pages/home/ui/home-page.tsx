@@ -16,6 +16,12 @@ export async function HomePage() {
       <div className='absolute top-4 right-4 flex items-center gap-3'>
         <Link
           className='text-muted-foreground hover:text-foreground text-sm'
+          href='/playground'
+        >
+          {t('playground')}
+        </Link>
+        <Link
+          className='text-muted-foreground hover:text-foreground text-sm'
           href='/sign-in'
         >
           {auth('sign-in')}
