@@ -40,3 +40,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Local development photo library
+/.dev-photos/
+
+# Local camera models
+/public/models/*.glb
