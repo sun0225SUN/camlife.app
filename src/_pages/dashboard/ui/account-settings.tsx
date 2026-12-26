@@ -1,5 +1,6 @@
 'use client'
 
+import { useSearchParams } from 'next/navigation'
 import { useFormatter, useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
 import {
@@ -20,6 +21,11 @@ import {
   updateCamlifeId,
   updateDisplayName,
 } from '@/shared/auth/profile'
+import type { SocialProviderName } from '@/shared/auth/providers'
+import {
+  connectSocialAccount,
+  disconnectSocialAccount,
+} from '@/shared/auth/social-account-actions'
 import { routing } from '@/shared/i18n'
 import { useRouter } from '@/shared/i18n/navigation'
 import { uploadFileToSignedUrl } from '@/shared/storage/upload'
@@ -46,12 +52,20 @@ export function AccountSettings({
   image,
   name,
   camlifeId,
+  socialAccounts,
+  canDisconnectSocialAccounts,
+  socialProviders,
+  enabledSocialProviders,
 }: {
   createdAt: Date
   email: string
   image?: string | null
   name: string
   camlifeId: string
+  socialAccounts: { id: string; provider: SocialProviderName }[]
+  canDisconnectSocialAccounts: boolean
+  socialProviders: SocialProviderName[]
+  enabledSocialProviders: SocialProviderName[]
 }) {
   const t = useTranslations('dashboard.settings-page')
   const [tab, setTab] = useState<'general' | 'appearance'>('general')
@@ -81,21 +95,165 @@ export function AccountSettings({
         />
 
         {tab === 'general' ? (
-          <section className='flex flex-col gap-4'>
-            <h3 className='text-lg font-medium'>{t('profile')}</h3>
-            <div className='bg-muted/40 overflow-hidden rounded-2xl'>
-              <NameRow name={name} />
-              <EmailRow currentEmail={email} />
-              <AvatarRow image={image} name={name} />
-              <AccountDetails createdAt={createdAt} camlifeId={camlifeId} />
-              <PasswordRow />
-            </div>
-          </section>
+          <>
+            <section className='flex flex-col gap-4'>
+              <h3 className='text-lg font-medium'>{t('profile')}</h3>
+              <div className='bg-muted/40 overflow-hidden rounded-2xl'>
+                <NameRow name={name} />
+                <EmailRow currentEmail={email} />
+                <AvatarRow image={image} name={name} />
+                <AccountDetails createdAt={createdAt} camlifeId={camlifeId} />
+                <PasswordRow />
+              </div>
+            </section>
+            <ConnectedAccounts
+              accounts={socialAccounts}
+              canDisconnect={canDisconnectSocialAccounts}
+              enabledProviders={enabledSocialProviders}
+              providers={socialProviders}
+            />
+          </>
         ) : (
           <AppearanceSection />
         )}
       </div>
     </div>
+  )
+}
+
+function ConnectedAccounts({
+  accounts,
+  canDisconnect,
+  enabledProviders,
+  providers,
+}: {
+  accounts: { id: string; provider: SocialProviderName }[]
+  canDisconnect: boolean
+  enabledProviders: SocialProviderName[]
+  providers: SocialProviderName[]
+}) {
+  const t = useTranslations('dashboard.settings-page')
+  const searchParams = useSearchParams()
+  const [connected, setConnected] = useState(accounts)
+  const [canDisconnectCurrent, setCanDisconnectCurrent] =
+    useState(canDisconnect)
+  const [pendingProvider, setPendingProvider] =
+    useState<SocialProviderName | null>(null)
+  const [error, setError] = useState<string>()
+  const linkError = searchParams.get('account-link') === 'error'
+
+  async function connect(provider: SocialProviderName) {
+    setPendingProvider(provider)
+    setError(undefined)
+    try {
+      const result = await connectSocialAccount(provider)
+      if ('url' in result && result.url) {
+        window.location.assign(result.url)
+        return
+      }
+      setError(
+        t(
+          result.error === 'unavailable'
+            ? 'provider-unavailable'
+            : 'connect-error',
+        ),
+      )
+    } catch {
+      setError(t('connect-error'))
+    } finally {
+      setPendingProvider(null)
+    }
+  }
+
+  async function disconnect(account: {
+    id: string
+    provider: SocialProviderName
+  }) {
+    setPendingProvider(account.provider)
+    setError(undefined)
+    try {
+      const result = await disconnectSocialAccount(account.id)
+      if (!result.ok) {
+        setError(
+          t(
+            result.error === 'last-account'
+              ? 'disconnect-last-account'
+              : 'disconnect-error',
+          ),
+        )
+        return
+      }
+      setConnected((current) =>
+        current.filter((item) => item.id !== account.id),
+      )
+      setCanDisconnectCurrent(result.canDisconnect)
+    } catch {
+      setError(t('disconnect-error'))
+    } finally {
+      setPendingProvider(null)
+    }
+  }
+
+  if (!providers.length) return null
+
+  return (
+    <section className='flex flex-col gap-4'>
+      <div className='flex flex-col gap-1'>
+        <h3 className='text-lg font-medium'>{t('sign-in-methods')}</h3>
+        <p className='text-muted-foreground text-sm'>
+          {t('sign-in-methods-description')}
+        </p>
+      </div>
+      <div className='bg-muted/40 overflow-hidden rounded-2xl'>
+        {providers.map((provider) => {
+          const account = connected.find((item) => item.provider === provider)
+          const pending = pendingProvider === provider
+          const enabled = enabledProviders.includes(provider)
+          return (
+            <SettingRow
+              action={
+                account ? (
+                  <Button
+                    disabled={pendingProvider !== null || !canDisconnectCurrent}
+                    onClick={() => void disconnect(account)}
+                    size='sm'
+                    type='button'
+                    variant='outline'
+                  >
+                    {pending ? t('connection-pending') : t('disconnect')}
+                  </Button>
+                ) : (
+                  <Button
+                    disabled={pending || pendingProvider !== null || !enabled}
+                    onClick={() => void connect(provider)}
+                    size='sm'
+                    type='button'
+                    variant='outline'
+                  >
+                    {pending ? t('connection-pending') : t('connect')}
+                  </Button>
+                )
+              }
+              hint={
+                !account && !enabled
+                  ? t('provider-unavailable')
+                  : account && !canDisconnectCurrent
+                    ? t('disconnect-last-account')
+                    : undefined
+              }
+              key={provider}
+              label={t(`provider-${provider}`)}
+              value={account ? t('connected') : undefined}
+            />
+          )
+        })}
+        {linkError || error ? (
+          <p className='text-destructive px-6 py-3 text-sm' role='alert'>
+            {error ?? t('connect-error')}
+          </p>
+        ) : null}
+      </div>
+    </section>
   )
 }
 

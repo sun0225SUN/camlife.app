@@ -1,5 +1,6 @@
 import { getLocale } from 'next-intl/server'
 import { getSession } from '@/shared/auth/index.server'
+import { getConnectedSocialAccounts } from '@/shared/auth/social-accounts'
 import { redirect } from '@/shared/i18n/navigation'
 import { AccountSettings } from './account-settings'
 
@@ -10,6 +11,8 @@ export async function DashboardSettingsPage() {
     return redirect({ href: '/sign-in', locale: await getLocale() })
   }
 
+  const socialAccounts = await getConnectedSocialAccounts()
+
   return (
     <AccountSettings
       createdAt={session.user.createdAt}
@@ -17,6 +20,10 @@ export async function DashboardSettingsPage() {
       image={session.user.image}
       name={session.user.name}
       camlifeId={session.user.camlifeId}
+      socialAccounts={socialAccounts.accounts}
+      canDisconnectSocialAccounts={socialAccounts.canDisconnect}
+      socialProviders={socialAccounts.providers}
+      enabledSocialProviders={socialAccounts.enabledProviders}
     />
   )
 }
