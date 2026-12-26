@@ -14,9 +14,9 @@ export async function DashboardSettingsPage() {
     <AccountSettings
       createdAt={session.user.createdAt}
       email={session.user.email}
-      id={session.user.id}
       image={session.user.image}
       name={session.user.name}
+      camlifeId={session.user.camlifeId}
     />
   )
 }

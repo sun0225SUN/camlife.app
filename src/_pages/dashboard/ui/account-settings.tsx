@@ -17,6 +17,7 @@ import {
 import {
   prepareAvatarUpload,
   saveAvatar,
+  updateCamlifeId,
   updateDisplayName,
 } from '@/shared/auth/profile'
 import { routing } from '@/shared/i18n'
@@ -42,15 +43,15 @@ const THEME_OPTIONS = ['light', 'dark', 'system'] as const
 export function AccountSettings({
   createdAt,
   email,
-  id,
   image,
   name,
+  camlifeId,
 }: {
   createdAt: Date
   email: string
-  id: string
   image?: string | null
   name: string
+  camlifeId: string
 }) {
   const t = useTranslations('dashboard.settings-page')
   const [tab, setTab] = useState<'general' | 'appearance'>('general')
@@ -86,7 +87,7 @@ export function AccountSettings({
               <NameRow name={name} />
               <EmailRow currentEmail={email} />
               <AvatarRow image={image} name={name} />
-              <AccountDetails createdAt={createdAt} id={id} />
+              <AccountDetails createdAt={createdAt} camlifeId={camlifeId} />
               <PasswordRow />
             </div>
           </section>
@@ -249,16 +250,15 @@ function NameRow({ name }: { name: string }) {
   )
 }
 
-function AccountDetails({ createdAt, id }: { createdAt: Date; id: string }) {
+function AccountDetails({
+  createdAt,
+  camlifeId,
+}: {
+  createdAt: Date
+  camlifeId: string
+}) {
   const t = useTranslations('dashboard.settings-page')
   const format = useFormatter()
-  const [copied, setCopied] = useState(false)
-
-  async function copyId() {
-    await navigator.clipboard.writeText(id)
-    setCopied(true)
-    window.setTimeout(() => setCopied(false), 1500)
-  }
 
   return (
     <>
@@ -266,22 +266,113 @@ function AccountDetails({ createdAt, id }: { createdAt: Date; id: string }) {
         label={t('joined')}
         value={format.dateTime(createdAt, { dateStyle: 'medium' })}
       />
-      <SettingRow
-        action={
+      <CamlifeIdRow initialId={camlifeId} />
+    </>
+  )
+}
+
+function CamlifeIdRow({ initialId }: { initialId: string }) {
+  const t = useTranslations('dashboard.settings-page')
+  const router = useRouter()
+  const [currentId, setCurrentId] = useState(initialId)
+  const [value, setValue] = useState(initialId)
+  const [open, setOpen] = useState(false)
+  const [error, setError] = useState<string>()
+  const [pending, setPending] = useState(false)
+  const [copied, setCopied] = useState(false)
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setError(undefined)
+    setPending(true)
+    try {
+      const result = await updateCamlifeId(value)
+      if (!result.ok) {
+        setError(
+          t(
+            result.error === 'taken'
+              ? 'camlife-id-taken'
+              : result.error === 'invalid'
+                ? 'camlife-id-invalid'
+                : 'camlife-id-error',
+          ),
+        )
+        return
+      }
+      setCurrentId(result.camlifeId)
+      setValue(result.camlifeId)
+      setOpen(false)
+      router.refresh()
+    } catch {
+      setError(t('camlife-id-error'))
+    } finally {
+      setPending(false)
+    }
+  }
+
+  async function copyId() {
+    await navigator.clipboard.writeText(currentId)
+    setCopied(true)
+    window.setTimeout(() => setCopied(false), 1500)
+  }
+
+  return (
+    <SettingRow
+      action={
+        <div className='flex items-center gap-2'>
           <Button
-            aria-label={copied ? t('copied') : t('copy-id')}
+            aria-label={copied ? t('copied') : t('copy-camlife-id')}
             className='h-9 rounded-full px-4'
             onClick={copyId}
             type='button'
             variant='outline'
           >
-            {copied ? t('copied') : t('copy-id')}
+            {copied ? t('copied') : t('copy-camlife-id')}
           </Button>
-        }
-        label={t('user-id')}
-        value={id}
-      />
-    </>
+          <Button
+            aria-label={t('edit-camlife-id')}
+            className='h-9 rounded-full px-4'
+            onClick={() => {
+              setValue(currentId)
+              setError(undefined)
+              setOpen((previous) => !previous)
+            }}
+            type='button'
+            variant='outline'
+          >
+            {t('edit')}
+          </Button>
+        </div>
+      }
+      label={t('camlife-id')}
+      value={currentId}
+    >
+      {open ? (
+        <form className='flex max-w-sm flex-col gap-2' onSubmit={onSubmit}>
+          <div className='flex gap-2'>
+            <Input
+              aria-label={t('camlife-id')}
+              autoComplete='off'
+              maxLength={32}
+              onChange={(event) => setValue(event.target.value)}
+              required
+              value={value}
+            />
+            <Button
+              className='h-9 rounded-full px-4'
+              disabled={pending}
+              type='submit'
+            >
+              {t('save')}
+            </Button>
+          </div>
+          <p className='text-muted-foreground text-xs'>
+            {t('camlife-id-hint')}
+          </p>
+          {error ? <p className='text-destructive text-sm'>{error}</p> : null}
+        </form>
+      ) : null}
+    </SettingRow>
   )
 }
 
