@@ -1,5 +1,5 @@
-import { HomePage } from '@/_pages/home'
+import { GalleryPage } from '@/_pages/gallery'
 
 export default function Page() {
-  return <HomePage />
+  return <GalleryPage catalog='essential' />
 }
