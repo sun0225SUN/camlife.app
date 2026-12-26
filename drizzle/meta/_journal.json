@@ -29,6 +29,13 @@
       "when": 1798000000000,
       "tag": "0003_rename_member_role_to_user",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798292646130,
+      "tag": "0004_create_photos",
+      "breakpoints": true
     }
   ]
 }
