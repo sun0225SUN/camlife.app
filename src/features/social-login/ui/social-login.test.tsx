@@ -59,6 +59,21 @@ it('falls back to generic social sign-in copy for other OAuth callback errors', 
   expect(alert.textContent).toBe(messages.auth['social-sign-in-error'])
 })
 
+it('marks the provider stored as last used', async () => {
+  window.localStorage.setItem('camlife:last-auth-method', 'google')
+  render(
+    <NextIntlClientProvider locale='en' messages={messages} timeZone='UTC'>
+      <SocialLogin
+        providers={['google', 'github']}
+        returnPath='/sign-in'
+        onError={vi.fn()}
+      />
+    </NextIntlClientProvider>,
+  )
+  expect(await screen.findByText(messages.auth['last-used'])).toBeTruthy()
+  window.localStorage.clear()
+})
+
 it('returns OAuth failures to the originating page and allows a retry', async () => {
   const onError = vi.fn()
   social.mockResolvedValue({ error: {}, data: null })

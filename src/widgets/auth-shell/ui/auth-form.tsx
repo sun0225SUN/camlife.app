@@ -1,16 +1,22 @@
 'use client'
 
 import { createFormHook, revalidateLogic } from '@tanstack/react-form'
-import { ArrowRight } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { type ReactNode, Suspense, useState } from 'react'
+import { type ReactNode, Suspense, useEffect, useState } from 'react'
 import type { ZodType } from 'zod'
 import { SocialLogin, SocialLoginError } from '@/features/social-login'
+import {
+  type LastAuthMethod,
+  readLastAuthMethod,
+  rememberLastAuthMethod,
+} from '@/features/social-login/model/last-used'
+import { LastUsedBadge } from '@/features/social-login/ui/social-login'
 import type { SocialProviderName } from '@/shared/auth/providers'
 import { useRouter } from '@/shared/i18n/navigation'
-import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
 import { FormAlert } from '@/shared/ui/form-alert'
+import { Separator } from '@/shared/ui/separator'
 import { Spinner } from '@/shared/ui/spinner'
 import { AuthFormCard } from './auth-form-card'
 import { AuthInput } from './auth-input'
@@ -24,25 +30,19 @@ type AuthMode = 'sign-in' | 'sign-up'
 function AuthFields({
   children,
   submitLabel,
-  isSignIn = false,
-  compact = false,
-  footer,
+  showLastUsed = false,
+  lastUsedLabel,
 }: {
   children: ReactNode
   submitLabel: string
-  isSignIn?: boolean
-  compact?: boolean
-  footer?: ReactNode
+  showLastUsed?: boolean
+  lastUsedLabel?: string
 }) {
   const form = useFormContext()
   return (
     <form
       autoComplete='on'
-      className={cn(
-        'flex flex-col gap-5 px-6',
-        compact &&
-          '[&_input]:px-2.5 [&_input]:shadow-none [&_input[name=password]]:pr-10 [&_label]:leading-snug',
-      )}
+      className='flex flex-col gap-4 px-6 pb-6'
       noValidate
       onSubmit={async (event) => {
         event.preventDefault()
@@ -57,26 +57,28 @@ function AuthFields({
       {children}
       <form.Subscribe selector={(state) => state.isSubmitting}>
         {(isSubmitting) => (
-          <Button
-            className='h-10 w-full cursor-pointer sm:h-9'
-            aria-label={submitLabel}
-            disabled={isSubmitting}
-            type='submit'
-          >
-            {isSubmitting ? (
-              <Spinner />
-            ) : (
-              <>
-                {submitLabel}
-                {isSignIn && (
-                  <ArrowRight aria-hidden='true' data-icon='inline-end' />
-                )}
-              </>
-            )}
-          </Button>
+          <div className='relative'>
+            {showLastUsed && lastUsedLabel ? (
+              <LastUsedBadge label={lastUsedLabel} />
+            ) : null}
+            <Button
+              className='h-11 w-full cursor-pointer rounded-xl text-sm font-medium'
+              aria-label={submitLabel}
+              disabled={isSubmitting}
+              type='submit'
+            >
+              {isSubmitting ? (
+                <Spinner />
+              ) : (
+                <>
+                  {submitLabel}
+                  <ChevronRight aria-hidden='true' data-icon='inline-end' />
+                </>
+              )}
+            </Button>
+          </div>
         )}
       </form.Subscribe>
-      {footer}
     </form>
   )
 }
@@ -99,6 +101,10 @@ function AuthForm({
   onError: (message: string | null) => void
 }) {
   const t = useTranslations('auth')
+  const [lastUsed, setLastUsed] = useState<LastAuthMethod | null>(null)
+  useEffect(() => {
+    setLastUsed(readLastAuthMethod())
+  }, [])
   if (pendingEmail)
     return <CheckEmail email={pendingEmail} purpose='verify' onBack={onBack} />
   const isSignIn = mode === 'sign-in'
@@ -108,24 +114,29 @@ function AuthForm({
       title={t(`${mode}-title`)}
       description={t(`${mode}-description`)}
     >
-      <AuthFields
-        submitLabel={submitLabel}
-        isSignIn={isSignIn}
-        compact={!isSignIn}
-        footer={
-          <SocialLogin
-            providers={providers}
-            returnPath={`/${mode}`}
-            onError={onError}
-          />
-        }
-      >
+      <div className='flex flex-col gap-5 px-6'>
         {error === undefined && (
           <Suspense fallback={null}>
             <SocialLoginError />
           </Suspense>
         )}
         {error && <FormAlert message={error} />}
+        <SocialLogin
+          providers={providers}
+          returnPath={`/${mode}`}
+          onError={onError}
+        />
+        <div className='flex items-center gap-3'>
+          <Separator className='flex-1' />
+          <span className='text-muted-foreground text-sm'>{t('or')}</span>
+          <Separator className='flex-1' />
+        </div>
+      </div>
+      <AuthFields
+        lastUsedLabel={t('last-used')}
+        showLastUsed={lastUsed === 'email'}
+        submitLabel={submitLabel}
+      >
         {children}
       </AuthFields>
       <AuthSwitchLink
@@ -178,6 +189,7 @@ export function useAuthForm<T extends { email: string; password: string }>({
           (mode === 'sign-up' && !response.error && response.data)
         ) {
           setError(null)
+          rememberLastAuthMethod('email')
           setPendingEmail(values.email)
           form.reset()
           return
@@ -192,6 +204,7 @@ export function useAuthForm<T extends { email: string; password: string }>({
           )
           return
         }
+        rememberLastAuthMethod('email')
       } catch {
         setError(t('network-error'))
         return

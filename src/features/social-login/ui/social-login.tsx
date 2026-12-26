@@ -2,14 +2,19 @@
 
 import { useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { signIn } from '@/shared/auth'
 import type { SocialProviderName } from '@/shared/auth/providers'
 import { getPathname } from '@/shared/i18n/navigation'
+import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
 import { FormAlert } from '@/shared/ui/form-alert'
-import { Separator } from '@/shared/ui/separator'
 import { Spinner } from '@/shared/ui/spinner'
+import {
+  type LastAuthMethod,
+  readLastAuthMethod,
+  rememberLastAuthMethod,
+} from '../model/last-used'
 import { GithubIcon } from './github-icon'
 import { GoogleIcon } from './google-icon'
 
@@ -26,6 +31,11 @@ export function SocialLogin({
   const locale = useLocale()
   const [pendingProvider, setPendingProvider] =
     useState<SocialProviderName | null>(null)
+  const [lastUsed, setLastUsed] = useState<LastAuthMethod | null>(null)
+
+  useEffect(() => {
+    setLastUsed(readLastAuthMethod())
+  }, [])
 
   async function handleSocialLogin(provider: SocialProviderName) {
     onError(null)
@@ -35,6 +45,8 @@ export function SocialLogin({
       return
     }
 
+    rememberLastAuthMethod(provider)
+    setLastUsed(provider)
     setPendingProvider(provider)
 
     try {
@@ -56,40 +68,27 @@ export function SocialLogin({
   const providersToShow = [
     {
       provider: 'google' as const,
-      name: 'Google',
       icon: GoogleIcon,
       label: t('continue-with-google'),
     },
     {
       provider: 'github' as const,
-      name: 'GitHub',
       icon: GithubIcon,
       label: t('continue-with-github'),
     },
   ]
 
   return (
-    <>
-      <div
-        className={
-          returnPath === '/sign-up'
-            ? '-my-1 flex items-center'
-            : 'my-1 flex items-center'
-        }
-      >
-        <Separator className='flex-1' />
-        <span className='text-muted-foreground px-3 text-sm'>
-          {returnPath === '/sign-up' ? t('or-sign-up') : t('or')}
-        </span>
-        <Separator className='flex-1' />
-      </div>
-      <div className='grid grid-cols-2 gap-3'>
-        {providersToShow.map(({ provider, name, icon: Icon, label }) => (
+    <div className='flex flex-col gap-3'>
+      {providersToShow.map(({ provider, icon: Icon, label }) => (
+        <div className='relative' key={provider}>
+          {lastUsed === provider ? (
+            <LastUsedBadge label={t('last-used')} />
+          ) : null}
           <Button
-            className='h-10 w-full cursor-pointer gap-2 sm:h-9'
+            className='h-11 w-full cursor-pointer gap-2 rounded-xl text-sm font-medium shadow-none'
             aria-label={label}
             disabled={pendingProvider !== null}
-            key={provider}
             onClick={() => handleSocialLogin(provider)}
             type='button'
             variant='outline'
@@ -99,13 +98,32 @@ export function SocialLogin({
             ) : (
               <>
                 <Icon />
-                {name}
+                {label}
               </>
             )}
           </Button>
-        ))}
-      </div>
-    </>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export function LastUsedBadge({
+  label,
+  className,
+}: {
+  label: string
+  className?: string
+}) {
+  return (
+    <span
+      className={cn(
+        'bg-background text-muted-foreground pointer-events-none absolute -top-2.5 right-3 z-10 rounded-md border px-1.5 py-0.5 text-[11px] leading-none font-medium shadow-sm',
+        className,
+      )}
+    >
+      {label}
+    </span>
   )
 }
 

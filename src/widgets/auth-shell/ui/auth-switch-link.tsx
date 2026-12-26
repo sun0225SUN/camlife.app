@@ -24,7 +24,7 @@ export function AuthSwitchLink({
   const targetView = viewMap[href]
 
   return (
-    <p className='bg-muted/50 text-muted-foreground border-t px-6 py-4 text-center text-sm'>
+    <p className='bg-muted/60 text-muted-foreground border-t px-6 py-4 text-center text-sm'>
       {hint}{' '}
       <Link
         className='text-foreground font-medium underline-offset-4 hover:underline'
