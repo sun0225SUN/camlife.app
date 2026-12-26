@@ -188,8 +188,8 @@ export function PhotosSidebar({
         className={cn(
           'focus-visible:ring-ring flex h-8 min-w-0 shrink-0 cursor-pointer items-center gap-2 rounded-lg px-2 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-inset lg:px-3',
           active
-            ? 'bg-black/10 font-semibold dark:bg-[#414244]'
-            : 'hover:bg-black/5 dark:hover:bg-white/5',
+            ? 'dark:bg-sidebar-accent dark:text-sidebar-accent-foreground bg-black/10 font-semibold'
+            : 'dark:hover:bg-sidebar-accent/50 hover:bg-black/5',
         )}
         onClick={() => onNavigate(location)}
         title={label}
@@ -214,7 +214,7 @@ export function PhotosSidebar({
       style={{ width, marginLeft: open ? 0 : -width }}
       className={cn(
         !open && 'max-lg:hidden',
-        'bg-sidebar text-sidebar-foreground border-border relative flex min-h-0 shrink-0 flex-col border-b max-lg:w-full! lg:border-r lg:border-b-0 lg:motion-safe:[transition:margin-left_var(--panel-duration)_var(--panel-ease)] dark:border-[#424242] dark:bg-[#252525] dark:text-white',
+        'bg-sidebar text-sidebar-foreground border-border relative flex min-h-0 shrink-0 flex-col border-b max-lg:w-full! lg:border-r lg:border-b-0 lg:motion-safe:[transition:margin-left_var(--panel-duration)_var(--panel-ease)]',
       )}
     >
       <div className='flex h-12 shrink-0 items-center gap-2 px-2.5 md:px-4'>

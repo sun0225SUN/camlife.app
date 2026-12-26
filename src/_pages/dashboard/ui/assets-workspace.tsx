@@ -547,7 +547,7 @@ export function AssetsWorkspace() {
   return (
     <section
       aria-label={t('title')}
-      className='bg-background border-border relative flex h-full min-h-0 flex-1 flex-col overflow-hidden md:rounded-xl md:border dark:bg-[#1e1e1e] dark:text-[#e6e6e6]'
+      className='bg-background border-border relative flex h-full min-h-0 flex-1 flex-col overflow-hidden md:rounded-xl md:border'
       onDragLeave={handleDragLeave}
       onDragOver={handleDragOver}
       onDrop={handleDrop}
@@ -886,9 +886,9 @@ export function AssetsWorkspace() {
                 >
                   <ScrollArea.Root
                     className={cn(
-                      'border-border xl:before:bg-border relative h-full min-h-0 w-full overflow-hidden border-t xl:w-80 xl:border-t-0 xl:before:absolute xl:before:inset-y-0 xl:before:left-0 xl:before:w-px dark:border-[#333333] dark:xl:before:bg-[#333333]',
+                      'border-border xl:before:bg-border relative h-full min-h-0 w-full overflow-hidden border-t xl:w-80 xl:border-t-0 xl:before:absolute xl:before:inset-y-0 xl:before:left-0 xl:before:w-px',
                       location.kind === 'map'
-                        ? 'bg-background pointer-events-auto dark:bg-[#1e1e1e]'
+                        ? 'bg-background pointer-events-auto'
                         : 'xl:before:top-(--inset)',
                     )}
                   >

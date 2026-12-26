@@ -28,11 +28,11 @@ export function DashboardShell({
     <Toaster timeout={3500}>
       <TooltipProvider>
         <SidebarProvider
-          className='md:h-svh md:overflow-hidden'
+          className='bg-background [--sidebar:var(--background)] md:h-svh md:overflow-hidden'
           defaultOpen={false}
         >
           <AppSidebar user={user} />
-          <SidebarInset className='min-h-0 overflow-hidden md:h-[calc(100svh-1rem)]'>
+          <SidebarInset className='border-border min-h-0 overflow-hidden md:border md:h-[calc(100svh-1rem)]'>
             {isSuperAdmin(user.role) ? (
               <UsersCache currentUserId={user.id}>{children}</UsersCache>
             ) : (
@@ -47,7 +47,10 @@ export function DashboardShell({
 
 export function DashboardLoading() {
   return (
-    <div aria-hidden='true' className='bg-sidebar flex h-svh md:py-2 md:pr-2'>
+    <div
+      aria-hidden='true'
+      className='bg-background flex h-svh md:py-2 md:pr-2'
+    >
       <div className='hidden w-18 shrink-0 flex-col gap-6 p-4 pt-2 md:flex'>
         <div className='flex h-10 items-center gap-2 px-1'>
           <Skeleton className='size-6 rounded-full' />
@@ -62,7 +65,7 @@ export function DashboardLoading() {
           <Skeleton className='size-8 rounded-lg' />
         </div>
       </div>
-      <div className='bg-background dark:bg-card flex-1 md:rounded-xl md:border'>
+      <div className='bg-background border-border flex-1 md:rounded-xl md:border'>
         <div className='flex h-12 items-center justify-between border-b px-5'>
           <Skeleton className='h-4 w-16' />
           <Skeleton className='h-7 w-32 rounded-full md:w-48' />
