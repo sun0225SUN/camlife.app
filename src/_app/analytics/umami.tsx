@@ -2,11 +2,11 @@ import Script from 'next/script'
 import { env } from '@/env'
 
 function umamiOrigin() {
-  const host = env.NEXT_PUBLIC_UMAMI_HOST?.replace(/\/$/, '')
-  if (!host) return ''
-  return host.startsWith('http://') || host.startsWith('https://')
-    ? host
-    : `https://${host}`
+  const url = env.NEXT_PUBLIC_UMAMI_URL?.replace(/\/$/, '')
+  if (!url) return ''
+  return url.startsWith('http://') || url.startsWith('https://')
+    ? url
+    : `https://${url}`
 }
 
 export function UmamiAnalytics() {

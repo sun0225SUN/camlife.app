@@ -7,8 +7,6 @@ import {
   timestamp,
 } from 'drizzle-orm/pg-core'
 
-export * from './auth-schema'
-
 export const photos = pgTable('photos', {
   id: text('id').primaryKey(),
   objectKey: text('object_key').notNull().unique(),

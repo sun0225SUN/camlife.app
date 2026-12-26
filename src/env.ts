@@ -34,7 +34,7 @@ export const env = createEnv({
   client: {
     NEXT_PUBLIC_CAMERA_MODEL_URL: z.httpUrl().optional(),
     NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN: z.string().trim().min(1).optional(),
-    NEXT_PUBLIC_UMAMI_HOST: z.string().trim().min(1).optional(),
+    NEXT_PUBLIC_UMAMI_URL: z.string().trim().min(1).optional(),
     NEXT_PUBLIC_UMAMI_WEBSITE_ID: z.string().trim().min(1).optional(),
   },
   runtimeEnv: {
@@ -59,7 +59,7 @@ export const env = createEnv({
     NEXT_PUBLIC_CAMERA_MODEL_URL: process.env.NEXT_PUBLIC_CAMERA_MODEL_URL,
     NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN:
       process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN,
-    NEXT_PUBLIC_UMAMI_HOST: process.env.NEXT_PUBLIC_UMAMI_HOST,
+    NEXT_PUBLIC_UMAMI_URL: process.env.NEXT_PUBLIC_UMAMI_URL,
     NEXT_PUBLIC_UMAMI_WEBSITE_ID: process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID,
   },
   emptyStringAsUndefined: true,

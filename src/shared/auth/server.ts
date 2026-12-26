@@ -10,7 +10,7 @@ import { headers } from 'next/headers'
 import { after } from 'next/server'
 import { env } from '@/env'
 import { db } from '@/shared/db'
-import { authSchema } from '@/shared/db/auth-schema'
+import { authSchema } from '@/shared/db/schema/auth'
 import { mailConfigured, sendAuthEmail } from './email'
 import { generatedUserIdentifierFields } from './generated-user-fields'
 import {

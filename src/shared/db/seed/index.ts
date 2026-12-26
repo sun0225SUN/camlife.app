@@ -6,7 +6,7 @@ import * as schema from '../schema'
 import { seedSuperAdmin } from './admin'
 
 export async function runSeeds() {
-  const client = postgres(env.DATABASE_URL, { max: 1 })
+  const client = postgres(env.DATABASE_URL, { infer: true, max: 1 })
   const db = drizzle(client, { schema })
 
   try {

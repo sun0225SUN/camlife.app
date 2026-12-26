@@ -2,7 +2,7 @@ import { TRPCError } from '@trpc/server'
 import { asc, eq } from 'drizzle-orm'
 import { createTRPCRouter, superAdminProcedure } from '@/shared/api/trpc'
 import { db } from '@/shared/db'
-import { user } from '@/shared/db/auth-schema'
+import { user } from '@/shared/db/schema/auth'
 import { canChangeUserRole, normalizeUserRole } from '../model/roles'
 import { updateUserRoleInput } from './users-input'
 

@@ -3,7 +3,7 @@ import { TRPCError } from '@trpc/server'
 import { z } from 'zod'
 import { createTRPCRouter, protectedProcedure } from '@/shared/api/trpc'
 import { db } from '@/shared/db'
-import { photos } from '@/shared/db/schema'
+import { photos } from '@/shared/db/schema/photos'
 import {
   createPhotoUpload,
   deleteStoredObject,
