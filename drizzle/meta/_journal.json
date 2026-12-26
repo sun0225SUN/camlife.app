@@ -15,6 +15,13 @@
       "when": 1798340248973,
       "tag": "0001_add_user_role_and_ids",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798340249054,
+      "tag": "0002_create_photos",
+      "breakpoints": true
     }
   ]
 }
