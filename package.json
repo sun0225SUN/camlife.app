@@ -26,6 +26,8 @@
     "db:down": "docker compose down"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1197.0",
+    "@aws-sdk/s3-request-presigner": "^3.1197.0",
     "@base-ui/react": "^1.9.0",
     "@camlife/lightbox": "workspace:*",
     "@t3-oss/env-nextjs": "^0.13.8",
