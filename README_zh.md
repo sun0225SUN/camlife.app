@@ -21,7 +21,7 @@
 - [x] 前台画廊的灯箱
 - [x] 解析相机、曝光、拍摄时间和 GPS 的 EXIF
 - [x] 控制台图库，上传到 Cloudflare R2
-- [x] 控制台里的账号管理
+- [x] 控制台账号设置和可修改的 Camlife ID
 - [x] 使用 Better Auth 的邮箱、Google 和 GitHub 登录
 - [x] 中英文界面。英文是默认语言，地址不带前缀
 - [x] 相机实验页
@@ -52,7 +52,7 @@
 - 统计：[Umami](https://umami.is)
 - 测试和工具：[Vitest](https://vitest.dev)、[Biome](https://biomejs.dev)、[Lefthook](https://lefthook.dev)
 
-Next.js 应用留在仓库根目录，共享包放在 `packages/`。这个仓库不使用 Nx、Turborepo 或 Moon。
+Next.js 应用留在仓库根目录，共享包放在 `packages/`。
 
 ## 开始
 

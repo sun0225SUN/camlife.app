@@ -21,7 +21,7 @@
 - [x] A lightbox for the public gallery
 - [x] EXIF parsing for camera, exposure, capture time, and GPS
 - [x] Dashboard library with upload to Cloudflare R2
-- [x] Account management in the dashboard
+- [x] Dashboard account settings with an editable Camlife ID
 - [x] Email, Google, and GitHub sign-in with Better Auth
 - [x] English and Chinese interface. English is the default and has no URL prefix
 - [x] Camera playground
@@ -52,7 +52,7 @@
 - Analytics: [Umami](https://umami.is)
 - Tests and tooling: [Vitest](https://vitest.dev), [Biome](https://biomejs.dev), [Lefthook](https://lefthook.dev)
 
-The Next.js application stays at the repository root. Shared packages live in `packages/`. This repository does not use Nx, Turborepo, or Moon.
+The Next.js application stays at the repository root. Shared packages live in `packages/`.
 
 ## Getting started
 

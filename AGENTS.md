@@ -10,7 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Agent docs
 
-Read the file for the task before changing code. The Next.js block above stays in this file because `next dev` rewrites it here.
+Read the relevant project document before making changes. `docs/agent/architecture.md` describes the current implementation and is the source of truth for repository structure and product flows. When implementation changes make it inaccurate, update the document with the code. The Next.js block above stays in this file because `next dev` rewrites it here.
 
 Put a project skill in `.agents/skills/<name>/SKILL.md`. That directory is the shared copy for every agent.
 
