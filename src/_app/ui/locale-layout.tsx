@@ -2,6 +2,7 @@ import { Abril_Fatface, Geist, Lora, Noto_Serif_SC } from 'next/font/google'
 import { NextIntlClientProvider } from 'next-intl'
 import { getLocale } from 'next-intl/server'
 import type { ReactNode } from 'react'
+import { CommandMenu } from '@/features/command-menu'
 import { cn } from '@/shared/lib/cn'
 import { UmamiAnalytics } from '../analytics/umami'
 import { NoiseBg } from '../background/noise-bg'
@@ -54,6 +55,7 @@ export async function LocaleLayout({ children }: { children: ReactNode }) {
             <ThemeProvider>
               <NoiseBg />
               {children}
+              <CommandMenu />
             </ThemeProvider>
           </NextIntlClientProvider>
         </TRPCReactProvider>
