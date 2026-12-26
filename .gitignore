@@ -37,6 +37,9 @@ yarn-error.log*
 # vercel
 .vercel
 
+# Local Grok config. Shared skills live in .agents/skills.
+.grok
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
