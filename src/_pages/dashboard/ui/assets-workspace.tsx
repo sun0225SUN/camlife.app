@@ -19,7 +19,7 @@ import { useTRPCClient } from '@/_app/trpc/client'
 import { cn } from '@/shared/lib/cn'
 import { Button, buttonVariants } from '@/shared/ui/button'
 import { frostedHover, frostedPill, frostedToolbar } from '@/shared/ui/frosted'
-import { Toaster, toast } from '@/shared/ui/toast'
+import { toast } from '@/shared/ui/toast'
 import { readDroppedFiles } from '../model/asset-drop'
 import { type AssetItem, loadLocalAssets } from '../model/asset-loader'
 import {
@@ -552,7 +552,6 @@ export function AssetsWorkspace() {
       onDragOver={handleDragOver}
       onDrop={handleDrop}
     >
-      <Toaster timeout={3500} />
       <input
         accept='image/*'
         className='hidden'

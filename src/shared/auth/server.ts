@@ -5,13 +5,13 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { APIError, createAuthMiddleware } from 'better-auth/api'
 import { getSessionCookie } from 'better-auth/cookies'
 import { nextCookies } from 'better-auth/next-js'
-import { sql } from 'drizzle-orm'
 import { headers } from 'next/headers'
 import { after } from 'next/server'
 import { env } from '@/env'
 import { db } from '@/shared/db'
 import { authSchema } from '@/shared/db/schema/auth'
 import { mailConfigured, sendAuthEmail } from './email'
+import { promoteFirstVerifiedUser } from './first-admin'
 import { generatedUserIdentifierFields } from './generated-user-fields'
 import {
   maxPasswordLength,
@@ -19,7 +19,7 @@ import {
   passwordSchema,
 } from './password'
 import { buildSocialAuth } from './providers'
-import { DEFAULT_USER_ROLE, SUPER_ADMIN_ROLE } from './roles'
+import { DEFAULT_USER_ROLE } from './roles'
 
 const socialAuth = buildSocialAuth({
   googleClientId: env.GOOGLE_CLIENT_ID,
@@ -29,23 +29,6 @@ const socialAuth = buildSocialAuth({
 })
 
 export const enabledSocialProviders = socialAuth.providers
-
-async function promoteFirstVerifiedUser(userId: string) {
-  await db.transaction(async (tx) => {
-    await tx.execute(
-      sql`select pg_advisory_xact_lock(hashtext('camlife.first-super-admin'), 1)`,
-    )
-    await tx.execute(sql`
-      update "user"
-      set "role" = ${SUPER_ADMIN_ROLE}
-      where "id" = ${userId}
-        and not exists (
-          select 1 from "user" as existing
-          where existing."role" = ${SUPER_ADMIN_ROLE}
-        )
-    `)
-  })
-}
 
 function scheduleWelcomeEmail(
   user: { email: string; name?: string | null },
@@ -75,6 +58,9 @@ export const auth = betterAuth({
     schema: authSchema,
   }),
   user: {
+    changeEmail: {
+      enabled: true,
+    },
     additionalFields: {
       role: {
         type: 'string',
@@ -121,10 +107,9 @@ export const auth = betterAuth({
     user: {
       create: {
         after: async (user, context) => {
-          if (user.emailVerified) {
-            await promoteFirstVerifiedUser(user.id)
-            scheduleWelcomeEmail(user, context?.request)
-          }
+          if (!user.emailVerified) return
+          await promoteFirstVerifiedUser(user.id)
+          scheduleWelcomeEmail(user, context?.request)
         },
       },
     },

@@ -73,6 +73,38 @@ export async function createPhotoUpload(fileName: string, contentType: string) {
   }
 }
 
+export async function createAvatarUpload(
+  fileName: string,
+  contentType: string,
+) {
+  const settings = requireR2()
+  if (
+    !['image/jpeg', 'image/png', 'image/webp', 'image/avif'].includes(
+      contentType,
+    )
+  ) {
+    throw new TypeError('Unsupported avatar image type')
+  }
+  const dot = fileName.lastIndexOf('.')
+  const extension = dot === -1 ? '' : fileName.slice(dot).toLowerCase()
+  const safeExtension = /^\.[a-z0-9]{1,8}$/.test(extension) ? extension : ''
+  const key = `avatars/${randomUUID()}${safeExtension}`
+  const storedKey = prefixedKey(settings.prefix, key)
+  const command = new PutObjectCommand({
+    Bucket: settings.bucket,
+    Key: storedKey,
+    ContentType: contentType,
+  })
+  const signedUrl = await getSignedUrl(clientFor(settings), command, {
+    expiresIn: 3600,
+  })
+  return {
+    key,
+    signedUrl,
+    publicUrl: publicObjectUrl(settings.publicBase, storedKey),
+  }
+}
+
 export async function deleteStoredObject(key: string) {
   const settings = requireR2()
   await clientFor(settings).send(

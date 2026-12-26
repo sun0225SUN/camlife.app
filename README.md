@@ -72,6 +72,8 @@ Generate `BETTER_AUTH_SECRET` with `openssl rand -base64 32`. Keep secrets in `.
 
 `bun run db:up` starts PostgreSQL 18 with Docker Compose and waits until it accepts connections. The Compose project is `camlife-dev`. The database name, user, and password are all `camlife`. The app is at [http://localhost:3000](http://localhost:3000).
 
+The first account that verifies its email becomes the super admin and lands on the dashboard. Later accounts stay ordinary users and land on the home page. The app does not create a default account. Sign-up requires email verification before that person can sign in. Email and password can be changed from Dashboard settings.
+
 Stop the database:
 
 ```bash

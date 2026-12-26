@@ -72,6 +72,8 @@ bun run dev
 
 `bun run db:up` 用 Docker Compose 启动 PostgreSQL 18，并等到数据库接受连接后再返回。Compose 项目名是 `camlife-dev`。数据库名、用户名和密码都是 `camlife`。应用在 [http://localhost:3000](http://localhost:3000)。
 
+第一个完成邮箱验证的账号成为超级管理员，并进入控制台。之后注册的账号都是普通用户，验证后进入首页。应用不会创建默认账号。注册必须先验证邮箱才能登录。邮箱和密码可以在控制台的设置页修改。
+
 停止数据库：
 
 ```bash

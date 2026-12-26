@@ -4,6 +4,8 @@ import { DashboardLoading, DashboardShell } from '@/_pages/dashboard'
 import { getSession } from '@/shared/auth/index.server'
 import { redirect } from '@/shared/i18n/navigation'
 
+export const instant = false
+
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   return (
     <Suspense fallback={<DashboardLoading />}>

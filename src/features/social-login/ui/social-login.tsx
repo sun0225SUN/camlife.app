@@ -21,11 +21,13 @@ import { GoogleIcon } from './google-icon'
 export function SocialLogin({
   providers,
   returnPath,
+  showLastUsed = false,
   onError,
 }: {
   onError: (message: string | null) => void
   providers: SocialProviderName[]
   returnPath: '/sign-in' | '/sign-up'
+  showLastUsed?: boolean
 }) {
   const t = useTranslations('auth')
   const locale = useLocale()
@@ -82,11 +84,11 @@ export function SocialLogin({
     <div className='flex flex-col gap-3'>
       {providersToShow.map(({ provider, icon: Icon, label }) => (
         <div className='relative' key={provider}>
-          {lastUsed === provider ? (
+          {showLastUsed && lastUsed === provider ? (
             <LastUsedBadge label={t('last-used')} />
           ) : null}
           <Button
-            className='h-11 w-full cursor-pointer gap-2 rounded-xl text-sm font-medium shadow-none'
+            className='h-9 w-full cursor-pointer gap-2 rounded-lg text-sm font-medium shadow-none'
             aria-label={label}
             disabled={pendingProvider !== null}
             onClick={() => handleSocialLogin(provider)}

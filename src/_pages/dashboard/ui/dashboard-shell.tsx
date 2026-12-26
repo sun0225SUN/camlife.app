@@ -3,6 +3,7 @@ import { isSuperAdmin } from '@/shared/auth'
 import type { Session } from '@/shared/auth/index.server'
 import { SidebarInset, SidebarProvider } from '@/shared/ui/sidebar'
 import { Skeleton } from '@/shared/ui/skeleton'
+import { Toaster } from '@/shared/ui/toast'
 import { TooltipProvider } from '@/shared/ui/tooltip'
 import { normalizeUserRole } from '../model/roles'
 import { AppSidebar } from './app-sidebar'
@@ -24,21 +25,23 @@ export function DashboardShell({
   }
 
   return (
-    <TooltipProvider>
-      <SidebarProvider
-        className='md:h-svh md:overflow-hidden'
-        defaultOpen={false}
-      >
-        <AppSidebar user={user} />
-        <SidebarInset className='min-h-0 overflow-hidden md:h-[calc(100svh-1rem)]'>
-          {isSuperAdmin(user.role) ? (
-            <UsersCache currentUserId={user.id}>{children}</UsersCache>
-          ) : (
-            children
-          )}
-        </SidebarInset>
-      </SidebarProvider>
-    </TooltipProvider>
+    <Toaster timeout={3500}>
+      <TooltipProvider>
+        <SidebarProvider
+          className='md:h-svh md:overflow-hidden'
+          defaultOpen={false}
+        >
+          <AppSidebar user={user} />
+          <SidebarInset className='min-h-0 overflow-hidden md:h-[calc(100svh-1rem)]'>
+            {isSuperAdmin(user.role) ? (
+              <UsersCache currentUserId={user.id}>{children}</UsersCache>
+            ) : (
+              children
+            )}
+          </SidebarInset>
+        </SidebarProvider>
+      </TooltipProvider>
+    </Toaster>
   )
 }
 

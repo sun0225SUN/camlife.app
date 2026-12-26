@@ -1,33 +1,21 @@
 'use client'
 
-import { Check, ChevronsUpDown, Languages, LogOut, Palette } from 'lucide-react'
+import { ChevronsUpDown, LogOut } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useTheme } from 'next-themes'
 import { useState } from 'react'
-import { useLanguageToggle } from '@/features/language'
 import { signOut, type UserRole } from '@/shared/auth'
-import { routing } from '@/shared/i18n'
 import { useRouter } from '@/shared/i18n/navigation'
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/ui/avatar'
-import { Badge } from '@/shared/ui/badge'
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuPortal,
-  DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/shared/ui/dropdown-menu'
 import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  useSidebar,
 } from '@/shared/ui/sidebar'
 import { NavLabel } from './nav-label'
 
@@ -38,8 +26,6 @@ export interface DashboardUser {
   image?: string | null
   role: UserRole
 }
-
-const THEME_OPTIONS = ['light', 'dark', 'system'] as const
 
 function getUserInitials(name: string, email: string) {
   const source = name.trim() || email.trim()
@@ -54,13 +40,7 @@ function getUserInitials(name: string, email: string) {
 }
 
 export function NavUser({ user }: { user: DashboardUser }) {
-  const { isMobile } = useSidebar()
-  const t = useTranslations('dashboard')
   const tAuth = useTranslations('auth')
-  const tLanguage = useTranslations('language')
-  const tTheme = useTranslations('theme')
-  const { theme, setTheme } = useTheme()
-  const { locale: currentLocale, onSelectChange } = useLanguageToggle()
   const router = useRouter()
   const [signingOut, setSigningOut] = useState(false)
   const initials = getUserInitials(user.name, user.email)
@@ -85,121 +65,39 @@ export function NavUser({ user }: { user: DashboardUser }) {
           <DropdownMenuTrigger
             render={
               <SidebarMenuButton
-                className='aria-expanded:bg-sidebar-accent aria-expanded:text-sidebar-accent-foreground'
+                className='hover:bg-sidebar-accent aria-expanded:bg-sidebar-accent h-auto gap-2 rounded-xl px-2 py-1.5 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:rounded-full group-data-[collapsible=icon]:p-0!'
                 size='lg'
               />
             }
           >
-            <Avatar className='size-8 rounded-lg'>
+            <Avatar className='size-8'>
               {user.image ? (
                 <AvatarImage alt={user.name} src={user.image} />
               ) : null}
-              <AvatarFallback className='rounded-lg'>{initials}</AvatarFallback>
+              <AvatarFallback>{initials}</AvatarFallback>
             </Avatar>
-            <NavLabel className='flex flex-1 items-center gap-2'>
-              <span className='grid max-w-36 min-w-0 flex-1 text-left text-sm leading-tight'>
-                <span className='truncate font-medium'>{user.name}</span>
+            <NavLabel className='flex min-w-0 flex-1 items-center gap-2'>
+              <span className='grid min-w-0 flex-1 text-left leading-tight'>
+                <span className='truncate text-[15px] font-medium'>
+                  {user.name}
+                </span>
                 <span className='text-muted-foreground truncate text-xs'>
                   {user.email}
                 </span>
               </span>
-              <ChevronsUpDown className='ml-auto' />
+              <ChevronsUpDown className='text-muted-foreground size-4 shrink-0' />
             </NavLabel>
           </DropdownMenuTrigger>
           <DropdownMenuContent
-            align='end'
+            align='start'
             className='min-w-56 rounded-lg'
-            side={isMobile ? 'bottom' : 'right'}
-            sideOffset={4}
+            side='top'
+            sideOffset={8}
           >
-            <DropdownMenuGroup>
-              <DropdownMenuLabel className='p-0 font-normal'>
-                <div className='flex items-center gap-2 px-1 py-1.5 text-left text-sm'>
-                  <Avatar className='size-8 rounded-lg'>
-                    {user.image ? (
-                      <AvatarImage alt={user.name} src={user.image} />
-                    ) : null}
-                    <AvatarFallback className='rounded-lg'>
-                      {initials}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className='grid flex-1 text-left text-sm leading-tight'>
-                    <div className='flex items-center gap-1.5'>
-                      <span className='text-foreground truncate font-medium'>
-                        {user.name}
-                      </span>
-                      <Badge
-                        variant={
-                          user.role === 'super_admin' ? 'default' : 'secondary'
-                        }
-                      >
-                        {t(`roles.${user.role}`)}
-                      </Badge>
-                    </div>
-                    <span className='text-muted-foreground truncate text-xs'>
-                      {user.email}
-                    </span>
-                  </div>
-                </div>
-              </DropdownMenuLabel>
-            </DropdownMenuGroup>
-
-            <DropdownMenuSeparator />
-
-            <DropdownMenuGroup>
-              <DropdownMenuSub>
-                <DropdownMenuSubTrigger>
-                  <Palette />
-                  <span>{tTheme('theme')}</span>
-                </DropdownMenuSubTrigger>
-                <DropdownMenuPortal>
-                  <DropdownMenuSubContent>
-                    {THEME_OPTIONS.map((option) => (
-                      <DropdownMenuItem
-                        key={option}
-                        onClick={() => setTheme(option)}
-                      >
-                        <span className='flex-1'>{tTheme(option)}</span>
-                        {theme === option ? <Check /> : null}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuSubContent>
-                </DropdownMenuPortal>
-              </DropdownMenuSub>
-
-              <DropdownMenuSub>
-                <DropdownMenuSubTrigger>
-                  <Languages />
-                  <span>{tLanguage('language')}</span>
-                </DropdownMenuSubTrigger>
-                <DropdownMenuPortal>
-                  <DropdownMenuSubContent>
-                    {routing.locales.map((locale) => (
-                      <DropdownMenuItem
-                        key={locale}
-                        onClick={() => onSelectChange(locale)}
-                      >
-                        <span className='flex-1'>{tLanguage(locale)}</span>
-                        {currentLocale === locale ? <Check /> : null}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuSubContent>
-                </DropdownMenuPortal>
-              </DropdownMenuSub>
-            </DropdownMenuGroup>
-
-            <DropdownMenuSeparator />
-
-            <DropdownMenuGroup>
-              <DropdownMenuItem
-                disabled={signingOut}
-                onClick={handleSignOut}
-                variant='destructive'
-              >
-                <LogOut />
-                {tAuth('sign-out')}
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
+            <DropdownMenuItem disabled={signingOut} onClick={handleSignOut}>
+              <LogOut />
+              {tAuth('sign-out')}
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </SidebarMenuItem>

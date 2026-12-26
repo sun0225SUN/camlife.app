@@ -11,10 +11,10 @@ export function AuthFormCard({
   description: string
 }) {
   return (
-    <Card className='w-full overflow-hidden rounded-2xl border pb-0 text-sm shadow-sm'>
-      <CardHeader className='gap-2 pt-2 text-center'>
+    <Card className='w-full gap-0 overflow-hidden rounded-2xl border py-0 text-sm shadow-sm'>
+      <CardHeader className='w-full gap-1.5 px-6 pt-8 text-center'>
         <h1 className='text-2xl font-bold tracking-tight'>{title}</h1>
-        <CardDescription className='text-base text-balance wrap-anywhere'>
+        <CardDescription className='w-full text-sm leading-5'>
           {description}
         </CardDescription>
       </CardHeader>

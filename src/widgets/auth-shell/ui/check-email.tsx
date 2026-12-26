@@ -52,7 +52,7 @@ export function CheckEmail({
       title={t('check-email')}
       description={t(`${purpose}-sent`, { email })}
     >
-      <div className='flex flex-col gap-3 px-6'>
+      <div className='flex flex-col gap-3 px-6 pt-6 pb-4'>
         <MailCheck aria-hidden='true' className='mx-auto size-8' />
         <p className='text-muted-foreground text-center'>{t('spam')}</p>
         {error && <FormAlert message={t('mail-error')} />}

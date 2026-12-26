@@ -7,7 +7,7 @@ import { useFieldContext } from './form-context'
 
 type AuthTranslator = ReturnType<typeof useTranslations<'auth'>>
 
-const authControlClassName = 'h-11 rounded-xl px-3.5 text-sm shadow-none'
+const authControlClassName = 'h-9 rounded-lg px-3.5 text-sm shadow-none'
 
 function authText(t: AuthTranslator, key: string | undefined) {
   switch (key) {

@@ -68,6 +68,10 @@ linker = "hoisted"
 
 Once `workspaces` is set, Bun's default linker is `isolated`. Isolated installs place many packages only under `node_modules/.bun`, each with a private view of its dependencies. Next loads some of its own dependencies with Node's `require`, which looks for them in the hoisted `node_modules` tree and fails under that layout. Keep `linker = "hoisted"`. Shared dependencies then sit in the root `node_modules`. Do not add one of Next's transitive dependencies to the root `package.json` to hide a resolution failure.
 
+## Accounts
+
+The first account that verifies its email becomes the super admin and is sent to `/dashboard`. Later accounts stay `user` and are sent to `/`. Do not seed a default account, and do not require a first password change. Email and password changes live on the dashboard settings page. Sign-up still requires email verification before sign-in.
+
 ## Published photos
 
 Local development uses the same photo path as production. The public gallery reads photos whose visibility is `public` from `GET /api/gallery/photos`. The gallery pages the response, 10 at a time, as the reader scrolls. Feed, waterfall, grid, explore, and the lightbox all use that list.

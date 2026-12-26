@@ -1,6 +1,6 @@
 'use client'
 
-import { Images, Users } from 'lucide-react'
+import { Images, SlidersHorizontal, Users } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { ComponentProps } from 'react'
 import { isSuperAdmin } from '@/shared/auth'
@@ -32,6 +32,9 @@ export function AppSidebar({
   const isAssetsActive = pathname === '/dashboard'
   const isUsersActive =
     pathname === '/dashboard/users' || pathname.startsWith('/dashboard/users/')
+  const isSettingsActive =
+    pathname === '/dashboard/settings' ||
+    pathname.startsWith('/dashboard/settings/')
 
   return (
     <Sidebar collapsible='icon' variant='inset' {...props}>
@@ -69,7 +72,23 @@ export function AppSidebar({
         </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter>
+      <SidebarFooter className='gap-1 px-2 pb-2'>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              className='hover:bg-sidebar-accent data-active:hover:bg-sidebar-accent h-10 gap-2 rounded-xl bg-transparent px-2 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:rounded-full group-data-[collapsible=icon]:p-0! data-active:bg-transparent'
+              isActive={isSettingsActive}
+              render={<Link href='/dashboard/settings' />}
+              size='lg'
+              tooltip={t('settings')}
+            >
+              <span className='flex size-8 shrink-0 items-center justify-center'>
+                <SlidersHorizontal aria-hidden='true' className='size-4' />
+              </span>
+              <NavLabel>{t('settings')}</NavLabel>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
         <NavUser user={user} />
       </SidebarFooter>
     </Sidebar>

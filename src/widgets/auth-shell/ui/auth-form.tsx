@@ -29,11 +29,13 @@ type AuthMode = 'sign-in' | 'sign-up'
 
 function AuthFields({
   children,
+  leading,
   submitLabel,
   showLastUsed = false,
   lastUsedLabel,
 }: {
   children: ReactNode
+  leading?: ReactNode
   submitLabel: string
   showLastUsed?: boolean
   lastUsedLabel?: string
@@ -42,7 +44,7 @@ function AuthFields({
   return (
     <form
       autoComplete='on'
-      className='flex flex-col gap-4 px-6 pb-6'
+      className='flex flex-col gap-4 px-6 pt-6 pb-4'
       noValidate
       onSubmit={async (event) => {
         event.preventDefault()
@@ -54,6 +56,7 @@ function AuthFields({
           ?.focus()
       }}
     >
+      {leading}
       {children}
       <form.Subscribe selector={(state) => state.isSubmitting}>
         {(isSubmitting) => (
@@ -62,7 +65,7 @@ function AuthFields({
               <LastUsedBadge label={lastUsedLabel} />
             ) : null}
             <Button
-              className='h-11 w-full cursor-pointer rounded-xl text-sm font-medium'
+              className='h-9 w-full cursor-pointer rounded-lg text-sm font-medium'
               aria-label={submitLabel}
               disabled={isSubmitting}
               type='submit'
@@ -114,27 +117,30 @@ function AuthForm({
       title={t(`${mode}-title`)}
       description={t(`${mode}-description`)}
     >
-      <div className='flex flex-col gap-5 px-6'>
-        {error === undefined && (
-          <Suspense fallback={null}>
-            <SocialLoginError />
-          </Suspense>
-        )}
-        {error && <FormAlert message={error} />}
-        <SocialLogin
-          providers={providers}
-          returnPath={`/${mode}`}
-          onError={onError}
-        />
-        <div className='flex items-center gap-3'>
-          <Separator className='flex-1' />
-          <span className='text-muted-foreground text-sm'>{t('or')}</span>
-          <Separator className='flex-1' />
-        </div>
-      </div>
       <AuthFields
         lastUsedLabel={t('last-used')}
-        showLastUsed={lastUsed === 'email'}
+        leading={
+          <>
+            {error === undefined && (
+              <Suspense fallback={null}>
+                <SocialLoginError />
+              </Suspense>
+            )}
+            {error && <FormAlert message={error} />}
+            <SocialLogin
+              providers={providers}
+              returnPath={`/${mode}`}
+              showLastUsed={isSignIn}
+              onError={onError}
+            />
+            <div className='flex items-center gap-3'>
+              <Separator className='flex-1' />
+              <span className='text-muted-foreground text-xs'>{t('or')}</span>
+              <Separator className='flex-1' />
+            </div>
+          </>
+        }
+        showLastUsed={isSignIn && lastUsed === 'email'}
         submitLabel={submitLabel}
       >
         {children}

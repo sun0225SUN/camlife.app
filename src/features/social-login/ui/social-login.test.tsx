@@ -66,11 +66,30 @@ it('marks the provider stored as last used', async () => {
       <SocialLogin
         providers={['google', 'github']}
         returnPath='/sign-in'
+        showLastUsed
         onError={vi.fn()}
       />
     </NextIntlClientProvider>,
   )
   expect(await screen.findByText(messages.auth['last-used'])).toBeTruthy()
+  window.localStorage.clear()
+})
+
+it('hides the last-used badge when the option is disabled', async () => {
+  window.localStorage.setItem('camlife:last-auth-method', 'google')
+  render(
+    <NextIntlClientProvider locale='en' messages={messages} timeZone='UTC'>
+      <SocialLogin
+        providers={['google', 'github']}
+        returnPath='/sign-up'
+        onError={vi.fn()}
+      />
+    </NextIntlClientProvider>,
+  )
+  await screen.findByRole('button', {
+    name: messages.auth['continue-with-google'],
+  })
+  expect(screen.queryByText(messages.auth['last-used'])).toBeNull()
   window.localStorage.clear()
 })
 
