@@ -8,8 +8,6 @@ import {
   type ChangeEvent,
   type DragEvent,
   type KeyboardEvent,
-  useEffect,
-  useEffectEvent,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -18,7 +16,6 @@ import {
 import { flushSync } from 'react-dom'
 import './library-transition.css'
 import { useTRPCClient } from '@/_app/trpc/client'
-import { filesFromDevPhotoForm } from '@/entities/photo'
 import { cn } from '@/shared/lib/cn'
 import { Button, buttonVariants } from '@/shared/ui/button'
 import { frostedHover, frostedPill, frostedToolbar } from '@/shared/ui/frosted'
@@ -450,7 +447,6 @@ export function AssetsWorkspace() {
       files: File[]
       paths?: ReadonlyMap<File, string>
     }>,
-    publish: boolean,
   ) {
     if (importingRef.current) return
     importingRef.current = true
@@ -459,14 +455,12 @@ export function AssetsWorkspace() {
     try {
       const { files, paths } = await getFiles()
       let cloudFailed = 0
-      if (publish) {
-        for (const file of files) {
-          if (!file.type.startsWith('image/')) continue
-          try {
-            await publishPhoto(file, trpc)
-          } catch {
-            cloudFailed += 1
-          }
+      for (const file of files) {
+        if (!file.type.startsWith('image/')) continue
+        try {
+          await publishPhoto(file, trpc)
+        } catch {
+          cloudFailed += 1
         }
       }
       let insertAt = 0
@@ -511,33 +505,10 @@ export function AssetsWorkspace() {
     }
   }
 
-  const loadDevPhotos = useEffectEvent(async (signal: AbortSignal) => {
-    const response = await fetch('/api/dev-photos', { signal })
-    if (!response.ok) return
-    const data = await response.formData()
-    if (signal.aborted || useAssetsStore.getState().assets.length) return
-    const files = filesFromDevPhotoForm(data)
-    if (files.length) await runImport(async () => ({ files }), false)
-  })
-
-  useEffect(() => {
-    if (
-      process.env.NODE_ENV !== 'development' ||
-      useAssetsStore.getState().assets.length
-    )
-      return
-    const controller = new AbortController()
-    void loadDevPhotos(controller.signal).catch((error) => {
-      if (!controller.signal.aborted)
-        console.warn('Could not load .dev-photos', error)
-    })
-    return () => controller.abort()
-  }, [])
-
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.currentTarget.files ?? [])
     event.currentTarget.value = ''
-    if (files.length > 0) void runImport(async () => ({ files }), true)
+    if (files.length > 0) void runImport(async () => ({ files }))
   }
 
   function handleDragOver(event: DragEvent<HTMLElement>) {
@@ -557,7 +528,7 @@ export function AssetsWorkspace() {
     if (!event.dataTransfer.types.includes('Files')) return
     event.preventDefault()
     setIsDragging(false)
-    void runImport(() => readDroppedFiles(event.dataTransfer), true)
+    void runImport(() => readDroppedFiles(event.dataTransfer))
   }
 
   function submitEdit(value: string) {

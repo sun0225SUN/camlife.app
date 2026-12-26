@@ -310,7 +310,7 @@ function PhotoImage({
   className: string
 }) {
   return (
-    // biome-ignore lint/performance/noImgElement: offline library photos are object URLs
+    // biome-ignore lint/performance/noImgElement: published photo URLs are external
     <img alt={alt} className={className} draggable={false} src={src} />
   )
 }

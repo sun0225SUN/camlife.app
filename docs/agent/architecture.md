@@ -68,15 +68,11 @@ linker = "hoisted"
 
 Once `workspaces` is set, Bun's default linker is `isolated`. Isolated installs place many packages only under `node_modules/.bun`, each with a private view of its dependencies. Next loads some of its own dependencies with Node's `require`, which looks for them in the hoisted `node_modules` tree and fails under that layout. Keep `linker = "hoisted"`. Shared dependencies then sit in the root `node_modules`. Do not add one of Next's transitive dependencies to the root `package.json` to hide a resolution failure.
 
-## Offline photo library
+## Published photos
 
-The dashboard previews a local folder during development. The public gallery does not use that folder.
+Local development uses the same photo path as production. The public gallery reads photos whose visibility is `public` from `GET /api/gallery/photos`. The gallery pages the response, 10 at a time, as the reader scrolls. Feed, waterfall, grid, explore, and the lightbox all use that list.
 
-Put image files in the gitignored `.dev-photos/` directory at the repository root. `GET /api/dev-photos` (`app/api/dev-photos/route.ts`) reads that directory only when `NODE_ENV` is `development` and returns 404 otherwise. The dashboard (`src/_pages/dashboard/ui/assets-workspace.tsx`) loads it for a local preview.
-
-The public gallery reads photos whose visibility is `public` from `GET /api/gallery/photos`. The gallery pages the response, 10 at a time, as the reader scrolls. Feed, waterfall, grid, explore, and the lightbox all use that list.
-
-Files named `Scenery_YYYY-MM-DD.*` have no usable camera or location metadata. `sampleOfflineMetadata` fills a stable attribute set from the file name so those samples can be displayed in the dashboard preview. Every other file keeps the EXIF read from the file. Capture time always comes from the file. A folder chosen in the dashboard file picker stays in that browser session. It is not written to `.dev-photos`, and the public gallery does not see it.
+Choosing images in the dashboard parses them, uploads them to Cloudflare R2, and inserts a row in `photos`. That browser session also keeps a local copy for the current library view. There is no `.dev-photos` directory and no development-only photo route. Do not add a local fixture that skips the upload.
 
 Layers, from highest to lowest. Add one only when it has code to hold. Do not add layers, and do not add the deprecated `processes` layer.
 

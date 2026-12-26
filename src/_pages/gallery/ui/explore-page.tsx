@@ -272,7 +272,7 @@ export function ExplorePage() {
             onClose={() => setPopup(null)}
           >
             <div className='rounded-md p-2 dark:bg-[#333333]'>
-              {/* biome-ignore lint/performance/noImgElement: offline library photos are object URLs */}
+              {/* biome-ignore lint/performance/noImgElement: published photo URLs are external */}
               <img
                 alt={popup.title}
                 className='max-h-40 max-w-60'

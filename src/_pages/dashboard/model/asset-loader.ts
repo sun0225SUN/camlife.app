@@ -1,15 +1,4 @@
-import { sampleOfflineMetadata } from '@/entities/photo'
-import {
-  type AssetExif,
-  formatAperture,
-  formatCamera,
-  formatFocalLength,
-  formatGps,
-  formatIso,
-  formatShutter,
-  readAssetExif,
-  resolveFileType,
-} from './asset-exif'
+import { type AssetExif, readAssetExif, resolveFileType } from './asset-exif'
 
 export type AssetFlag = 'none' | 'pick' | 'reject'
 
@@ -35,27 +24,6 @@ export interface AssetItem {
   description: string
   tags: string[]
   exif: AssetExif
-}
-
-function offlineAssetDetails(fileName: string, exif: AssetExif) {
-  const metadata = sampleOfflineMetadata(fileName)
-  if (!metadata) return { exif, rating: 0, description: '' }
-  return {
-    rating: metadata.rating,
-    description: metadata.description,
-    exif: {
-      ...exif,
-      camera: formatCamera(metadata.make, metadata.model),
-      lens: metadata.lensModel,
-      focalLength: formatFocalLength(`${metadata.focalLength35mm} mm`),
-      aperture: formatAperture(String(metadata.fNumber)),
-      shutter: formatShutter(String(metadata.exposureTime)),
-      iso: formatIso(String(metadata.iso)),
-      gps: formatGps(metadata.latitude, metadata.longitude),
-      latitude: metadata.latitude,
-      longitude: metadata.longitude,
-    },
-  }
 }
 
 function toHex(value: number): string {
@@ -221,11 +189,10 @@ async function loadLocalAsset(
   let url: string | undefined
   try {
     url = URL.createObjectURL(file)
-    const [image, parsedExif] = await Promise.all([
+    const [image, exif] = await Promise.all([
       decodeImage(url),
       readAssetExif(file),
     ])
-    const details = offlineAssetDetails(file.name, parsedExif)
     const thumbUrl = await createThumbnailUrl(image, url)
     const { folder, relativePath } = resolveFolder(file, sourcePath)
 
@@ -243,11 +210,11 @@ async function loadLocalAsset(
       relativePath,
       lastModified: file.lastModified,
       importedAt,
-      rating: details.rating,
+      rating: 0,
       flag: 'none',
-      description: details.description,
+      description: '',
       tags: [],
-      exif: details.exif,
+      exif,
     }
   } catch {
     if (url) URL.revokeObjectURL(url)

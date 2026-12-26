@@ -44,9 +44,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# Local development photo library
-/.dev-photos/
-
 # Local auth email previews
 /.local/mail/
 
