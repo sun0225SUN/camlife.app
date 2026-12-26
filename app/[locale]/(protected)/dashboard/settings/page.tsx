@@ -1,5 +1,13 @@
-import { DashboardSettingsPage } from '@/_pages/dashboard'
+import { Suspense } from 'react'
+import {
+  DashboardSettingsLoading,
+  DashboardSettingsPage,
+} from '@/_pages/dashboard'
 
 export default function Page() {
-  return <DashboardSettingsPage />
+  return (
+    <Suspense fallback={<DashboardSettingsLoading />}>
+      <DashboardSettingsPage />
+    </Suspense>
+  )
 }
