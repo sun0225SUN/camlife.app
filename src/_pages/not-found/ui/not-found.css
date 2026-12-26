@@ -1,0 +1,135 @@
+.not-found-eye {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.not-found-eye *,
+.not-found-eye *::after,
+.not-found-eye *::before {
+  box-sizing: border-box;
+}
+
+.not-found-eye-head {
+  position: relative;
+  display: block;
+  width: 200px;
+  margin: 0 auto;
+}
+
+.not-found-eye-head::after {
+  content: "";
+  position: absolute;
+  top: 30px;
+  left: 25px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #000;
+  box-shadow: 125px 0 0 #000;
+}
+
+.not-found-eye-meta {
+  position: relative;
+  display: inline-block;
+  width: 75px;
+  height: 80px;
+  transform: rotate(45deg);
+  border-radius: 50% 50% 50% 50% / 45px 45px 45% 45%;
+  background: #fff;
+}
+
+.not-found-eye-meta::after {
+  content: "";
+  position: absolute;
+  bottom: -10px;
+  left: 0;
+  width: 70px;
+  height: 50px;
+  border-bottom: 2px solid #fff;
+  border-radius: 50%;
+}
+
+.not-found-eye-meta:nth-of-type(2) {
+  float: right;
+  transform: rotate(-45deg);
+}
+
+.not-found-eye-meta:nth-of-type(2)::after {
+  left: 5px;
+}
+
+.not-found-eye-meta:nth-of-type(3) {
+  display: none;
+}
+
+.not-found-spotlight {
+  opacity: 1;
+  transform: translate(-50%, -40%) scale(1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .not-found-eye-head {
+    animation: not-found-eye-shvr 0.2s infinite;
+  }
+
+  .not-found-eye-head::after {
+    animation: not-found-eye-look 2.5s infinite;
+  }
+
+  .not-found-spotlight {
+    opacity: 0;
+    animation: not-found-spotlight 2s ease 0.75s 1 forwards;
+  }
+}
+
+@keyframes not-found-eye-look {
+  0%,
+  30%,
+  55%,
+  90%,
+  100% {
+    transform: translate(0, 0);
+  }
+
+  10%,
+  25% {
+    transform: translate(0, 20px);
+  }
+
+  65% {
+    transform: translate(-20px, 0);
+  }
+
+  80% {
+    transform: translate(20px, 0);
+  }
+}
+
+@keyframes not-found-eye-shvr {
+  0% {
+    transform: translate(1px);
+  }
+
+  50% {
+    transform: translate(0);
+  }
+
+  100% {
+    transform: translate(-1px);
+  }
+}
+
+@keyframes not-found-spotlight {
+  0% {
+    opacity: 0;
+    transform: translate(-72%, -62%) scale(0.5);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -40%) scale(1);
+  }
+}
