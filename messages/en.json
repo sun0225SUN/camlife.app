@@ -392,6 +392,7 @@
       "import-skipped": "Imported {imported} · Skipped {count}",
       "import-failed-file": "Could not open “{name}”.",
       "import-error": "Could not finish importing. Check file access and try again.",
+      "import-cloud-failed": "Could not store {count, plural, one {# photo} other {# photos}} on Cloudflare R2.",
       "edit": {
         "create": "New folder",
         "rename": "Rename photo",
