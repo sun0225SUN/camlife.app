@@ -392,6 +392,7 @@
       "import-skipped": "已导入 {imported} 张，跳过 {count} 张",
       "import-failed-file": "无法打开“{name}”。",
       "import-error": "导入中断，请检查文件访问权限后重试。",
+      "import-cloud-failed": "有 {count} 张照片没有存到 Cloudflare R2。",
       "edit": {
         "create": "新建文件夹",
         "rename": "重命名照片",

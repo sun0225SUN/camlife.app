@@ -17,6 +17,7 @@ import {
 } from 'react'
 import { flushSync } from 'react-dom'
 import './library-transition.css'
+import { useTRPCClient } from '@/_app/trpc/client'
 import { filesFromDevPhotoForm } from '@/entities/photo'
 import { cn } from '@/shared/lib/cn'
 import { Button, buttonVariants } from '@/shared/ui/button'
@@ -40,6 +41,7 @@ import {
   libraryRoot,
   photosForLocation,
 } from '../model/photo-library'
+import { publishPhoto } from '../model/publish-photo'
 import { AssetInspector } from './asset-inspector'
 import { AssetsMap } from './assets-map'
 import {
@@ -81,6 +83,7 @@ function PaneScrollbar({ className }: { className: string }) {
 export function AssetsWorkspace() {
   const t = useTranslations('dashboard.assets')
   const format = useFormatter()
+  const trpc = useTRPCClient()
   const fileInput = useRef<HTMLInputElement>(null)
   const folderInput = useRef<HTMLInputElement>(null)
   const browser = useRef<HTMLDivElement>(null)
@@ -447,6 +450,7 @@ export function AssetsWorkspace() {
       files: File[]
       paths?: ReadonlyMap<File, string>
     }>,
+    publish: boolean,
   ) {
     if (importingRef.current) return
     importingRef.current = true
@@ -454,6 +458,17 @@ export function AssetsWorkspace() {
     const id = toast.add({ type: 'loading', title: t('import-preparing') })
     try {
       const { files, paths } = await getFiles()
+      let cloudFailed = 0
+      if (publish) {
+        for (const file of files) {
+          if (!file.type.startsWith('image/')) continue
+          try {
+            await publishPhoto(file, trpc)
+          } catch {
+            cloudFailed += 1
+          }
+        }
+      }
       let insertAt = 0
       const { imported, failed } = await loadLocalAssets(
         files,
@@ -465,11 +480,20 @@ export function AssetsWorkspace() {
           })
         },
       )
+      const cloudNote = cloudFailed
+        ? t('import-cloud-failed', { count: cloudFailed })
+        : undefined
       if (failed.length) {
         toast.update(id, {
           type: imported ? 'warning' : 'error',
           title: t('import-skipped', { imported, count: failed.length }),
-          description: t('import-failed-file', { name: failed[0] }),
+          description:
+            cloudNote ?? t('import-failed-file', { name: failed[0] }),
+        })
+      } else if (cloudFailed) {
+        toast.update(id, {
+          type: 'warning',
+          title: t('import-cloud-failed', { count: cloudFailed }),
         })
       } else if (imported) {
         toast.update(id, {
@@ -493,7 +517,7 @@ export function AssetsWorkspace() {
     const data = await response.formData()
     if (signal.aborted || useAssetsStore.getState().assets.length) return
     const files = filesFromDevPhotoForm(data)
-    if (files.length) await runImport(async () => ({ files }))
+    if (files.length) await runImport(async () => ({ files }), false)
   })
 
   useEffect(() => {
@@ -513,7 +537,7 @@ export function AssetsWorkspace() {
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.currentTarget.files ?? [])
     event.currentTarget.value = ''
-    if (files.length > 0) void runImport(async () => ({ files }))
+    if (files.length > 0) void runImport(async () => ({ files }), true)
   }
 
   function handleDragOver(event: DragEvent<HTMLElement>) {
@@ -533,7 +557,7 @@ export function AssetsWorkspace() {
     if (!event.dataTransfer.types.includes('Files')) return
     event.preventDefault()
     setIsDragging(false)
-    void runImport(() => readDroppedFiles(event.dataTransfer))
+    void runImport(() => readDroppedFiles(event.dataTransfer), true)
   }
 
   function submitEdit(value: string) {
