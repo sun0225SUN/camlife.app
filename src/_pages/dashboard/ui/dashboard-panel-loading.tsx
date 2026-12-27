@@ -22,9 +22,15 @@ export function DashboardOverviewLoading() {
         </header>
         <Skeleton className='mt-3 h-4 w-80 max-w-full' />
         <section className='border-border mt-10 rounded-xl border px-5 py-5 md:px-6 md:py-6'>
-          <header className='flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2'>
-            <Skeleton className='h-5 w-36' />
-            <Skeleton className='h-4 w-52 max-w-[55%]' />
+          <header className='flex flex-wrap items-start justify-between gap-x-6 gap-y-3'>
+            <div className='flex flex-col gap-2'>
+              <Skeleton className='h-5 w-36' />
+              <Skeleton className='h-4 w-52 max-w-[55vw]' />
+            </div>
+            <div className='flex gap-1.5'>
+              <Skeleton className='h-7 w-14 rounded-full' />
+              <Skeleton className='h-7 w-14 rounded-full' />
+            </div>
           </header>
           <Skeleton className='mt-6 h-56 w-full rounded-md' />
         </section>
@@ -36,7 +42,7 @@ export function DashboardOverviewLoading() {
 export function DashboardPhotosLoading() {
   return (
     <DashboardContentFrame>
-      <section className='bg-background border-border flex h-full min-h-0 flex-col overflow-hidden md:rounded-xl md:border lg:flex-row'>
+      <section className='bg-background flex h-full min-h-0 flex-col overflow-hidden lg:flex-row'>
         <aside className='border-border hidden w-52 shrink-0 flex-col gap-5 border-r p-4 lg:flex'>
           <Skeleton className='h-7 w-28' />
           <Skeleton className='h-8 w-full rounded-lg' />
@@ -87,37 +93,39 @@ export function DashboardPhotosLoading() {
 export function DashboardUsersSkeleton() {
   return (
     <DashboardContentFrame>
-      <main className='flex h-full min-h-0 flex-col gap-6 overflow-y-auto p-5 sm:p-8'>
-        <header className='flex items-start justify-between gap-3'>
-          <div className='flex items-start gap-3'>
-            <Skeleton className='mt-1 size-8 rounded-md md:hidden' />
-            <div className='flex flex-col gap-2'>
-              <Skeleton className='h-8 w-40' />
-              <Skeleton className='h-4 w-72 max-w-[70vw]' />
+      <main className='mx-auto flex h-full min-h-0 w-full max-w-6xl flex-col px-6 py-8 md:px-10 md:py-10'>
+        <header className='flex items-start justify-between gap-4'>
+          <div className='min-w-0'>
+            <div className='flex items-center gap-2'>
+              <Skeleton className='size-8 rounded-md md:hidden' />
+              <Skeleton className='h-9 w-56 max-w-[50vw]' />
             </div>
+            <Skeleton className='mt-3 h-4 w-80 max-w-full' />
           </div>
-          <Skeleton className='h-9 w-28 rounded-md' />
+          <Skeleton className='h-8 w-24 shrink-0 rounded-lg' />
         </header>
-        <section className='border-border min-h-64 overflow-hidden rounded-xl border'>
-          <div className='border-border flex items-center justify-between gap-4 border-b px-4 py-4'>
-            <Skeleton className='h-5 w-32' />
-            <Skeleton className='h-9 w-48 max-w-[45%] rounded-md' />
-          </div>
-          <div className='divide-border divide-y px-4'>
+        <section className='border-border mt-10 rounded-xl border'>
+          <header className='flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 px-5 py-5 md:px-6'>
+            <div className='flex flex-col gap-2'>
+              <Skeleton className='h-5 w-32' />
+              <Skeleton className='h-4 w-72 max-w-[60vw]' />
+            </div>
+            <Skeleton className='h-4 w-64 max-w-full' />
+          </header>
+          <div className='divide-border divide-y'>
             {['user-1', 'user-2', 'user-3', 'user-4', 'user-5', 'user-6'].map(
               (key) => (
                 <div
-                  className='flex min-h-16 items-center justify-between gap-4'
+                  className='flex min-h-16 items-center justify-between gap-4 px-5 md:px-6'
                   key={key}
                 >
-                  <div className='flex min-w-0 items-center gap-3'>
-                    <Skeleton className='size-9 shrink-0 rounded-full' />
-                    <div className='flex min-w-0 flex-col gap-2'>
-                      <Skeleton className='h-4 w-32 max-w-[30vw]' />
-                      <Skeleton className='h-3 w-44 max-w-[40vw]' />
-                    </div>
+                  <div className='flex min-w-0 flex-col gap-2'>
+                    <Skeleton className='h-4 w-32 max-w-[30vw]' />
+                    <Skeleton className='h-3 w-44 max-w-[40vw]' />
                   </div>
-                  <Skeleton className='h-8 w-20 shrink-0 rounded-md' />
+                  <Skeleton className='hidden h-4 w-16 sm:block' />
+                  <Skeleton className='hidden h-4 w-24 sm:block' />
+                  <Skeleton className='h-8 w-24 shrink-0 rounded-lg' />
                 </div>
               ),
             )}

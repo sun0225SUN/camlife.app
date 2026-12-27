@@ -95,7 +95,7 @@ export function DashboardLoading() {
           </div>
         </div>
       </aside>
-      <div className='border-border min-h-0 min-w-0 flex-1 overflow-hidden md:my-2 md:mr-2 md:h-[calc(100svh-1rem)] md:rounded-xl md:border'>
+      <div className='border-border min-h-0 min-w-0 flex-1 overflow-hidden md:my-2 md:mr-2 md:h-[calc(100svh-1rem)] md:rounded-xl md:border md:border-l-0'>
         <DashboardLoadingRoute />
       </div>
     </div>

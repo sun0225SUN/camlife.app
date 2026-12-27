@@ -85,7 +85,7 @@ export function AppSidebar({
         </SidebarGroup>
 
         <SidebarGroup className='px-2 py-1'>
-          <SidebarGroupLabel>{t('applications')}</SidebarGroupLabel>
+          <SidebarGroupLabel>{t('management')}</SidebarGroupLabel>
           <SidebarMenu className='gap-1'>
             <SidebarMenuItem>
               <SidebarMenuButton

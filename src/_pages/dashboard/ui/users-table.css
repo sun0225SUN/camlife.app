@@ -1,0 +1,91 @@
+.users-directory {
+  container: users-directory / inline-size;
+  max-inline-size: 100%;
+}
+
+.users-directory table {
+  border-collapse: separate;
+  border-spacing: 0;
+  inline-size: 100%;
+}
+
+.users-directory thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background: var(--background);
+}
+
+.users-directory thead th {
+  border-block-end: 1px solid var(--border);
+}
+
+.users-directory tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background: var(--background);
+}
+
+.users-directory tbody tr + tr :is(th, td) {
+  border-block-start: 1px solid var(--border);
+}
+
+@container users-directory (width < 40rem) {
+  .users-directory table,
+  .users-directory tbody,
+  .users-directory tr,
+  .users-directory th,
+  .users-directory td {
+    display: block;
+  }
+
+  .users-directory thead {
+    display: none;
+  }
+
+  .users-directory tbody th {
+    position: static;
+  }
+
+  .users-directory tbody tr + tr :is(th, td) {
+    border-block-start: 0;
+  }
+
+  .users-directory tbody tr + tr {
+    border-block-start: 1px solid var(--border);
+  }
+
+  .users-directory td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 0.25rem;
+    text-align: end;
+  }
+
+  .users-directory td::before {
+    content: var(--users-label);
+    color: var(--muted-foreground);
+    text-align: start;
+  }
+
+  .users-directory td:nth-child(2) {
+    --users-label: var(--users-label-role);
+  }
+
+  .users-directory td:nth-child(3) {
+    --users-label: var(--users-label-joined);
+  }
+
+  .users-directory td:nth-child(4) {
+    --users-label: var(--users-label-action);
+  }
+}
+
+@media (pointer: coarse) {
+  .users-page :where(button) {
+    min-block-size: 2.75rem;
+  }
+}
