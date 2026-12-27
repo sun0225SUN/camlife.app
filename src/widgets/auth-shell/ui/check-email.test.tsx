@@ -12,7 +12,10 @@ vi.mock('@/shared/auth', () => ({
   sendVerificationEmail: verify,
   requestPasswordReset: reset,
 }))
-vi.mock('@/shared/i18n/navigation', () => ({ Link: 'a' }))
+vi.mock('@/shared/i18n/navigation', () => ({
+  Link: 'a',
+  getPathname: ({ href }: { href: string }) => href,
+}))
 afterEach(() => {
   cleanup()
   vi.useRealTimers()
@@ -52,7 +55,11 @@ it.each(['verify', 'reset'] as const)(
     await act(async () => {
       fireEvent.click(button)
     })
-    expect(send).toHaveBeenCalledWith({ email: 'test@example.com' })
+    expect(send).toHaveBeenCalledWith(
+      purpose === 'verify'
+        ? { email: 'test@example.com', callbackURL: '/verify-email' }
+        : { email: 'test@example.com' },
+    )
     expect(button.hasAttribute('disabled')).toBe(true)
     expect(screen.queryByRole('alert')).toBeNull()
   },

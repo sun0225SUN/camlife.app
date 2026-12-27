@@ -1,9 +1,10 @@
 'use client'
 
 import { MailCheck } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
 import { requestPasswordReset, sendVerificationEmail } from '@/shared/auth'
+import { getPathname } from '@/shared/i18n/navigation'
 import { Button } from '@/shared/ui/button'
 import { FormAlert } from '@/shared/ui/form-alert'
 import { AuthFormCard } from './auth-form-card'
@@ -19,6 +20,7 @@ export function CheckEmail({
   onBack: () => void
 }) {
   const t = useTranslations('auth')
+  const locale = useLocale()
   const [seconds, setSeconds] = useState(60)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState(false)
@@ -33,7 +35,10 @@ export function CheckEmail({
     try {
       const response =
         purpose === 'verify'
-          ? await sendVerificationEmail({ email })
+          ? await sendVerificationEmail({
+              email,
+              callbackURL: getPathname({ href: '/verify-email', locale }),
+            })
           : await requestPasswordReset({ email })
       if (response.error) setError(true)
       else {

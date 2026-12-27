@@ -1,13 +1,15 @@
 'use client'
 
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
 import { sendVerificationEmail } from '@/shared/auth'
+import { getPathname } from '@/shared/i18n/navigation'
 import { Button } from '@/shared/ui/button'
 import { FormAlert } from '@/shared/ui/form-alert'
 
 export function ResendVerification({ email }: { email: string }) {
   const t = useTranslations('auth')
+  const locale = useLocale()
   const [seconds, setSeconds] = useState(60)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState(false)
@@ -23,7 +25,7 @@ export function ResendVerification({ email }: { email: string }) {
     try {
       const response = await sendVerificationEmail({
         email,
-        callbackURL: '/verify-email',
+        callbackURL: getPathname({ href: '/verify-email', locale }),
       })
       if (response.error) setError(true)
       else {

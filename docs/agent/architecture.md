@@ -10,14 +10,14 @@ Run commands from the repository root:
 
 | Command | Purpose |
 | --- | --- |
-| `bun install` | Install the app and workspace package from `bun.lock` |
-| `bun run dev` | Start the Next.js development server |
-| `bun run build` | Build the production app |
-| `bun run test` | Run Vitest unit tests |
-| `bun run lint` | Run Biome checks |
-| `bun run tailwind:lint` | Check Tailwind classes |
-| `bun run db:up` / `bun run db:down` | Start or stop the local Postgres service |
-| `bun run db:generate` / `bun run db:migrate` | Generate or apply Drizzle migrations |
+| `bun install`                                | Install the app and workspace package from `bun.lock` |
+| `bun run dev`                                | Start the Next.js development server                  |
+| `bun run build`                              | Build the production app                              |
+| `bun run test`                               | Run Vitest unit tests                                 |
+| `bun run lint`                               | Run Biome checks                                      |
+| `bun run tailwind:lint`                      | Check Tailwind classes                                |
+| `bun run db:up` / `bun run db:down`          | Start or stop the local Postgres service              |
+| `bun run db:generate` / `bun run db:migrate` | Generate or apply Drizzle migrations                  |
 
 `bunfig.toml` selects Bun's hoisted linker because Next.js resolves some dependencies through Node's `require`. Keep this setting unless the install and build paths are reverified.
 
@@ -31,14 +31,14 @@ Layers, from highest to lowest:
 
 | Layer | Path | Responsibility |
 | --- | --- | --- |
-| Routes | `app/` | App Router pages, layouts, loading and error boundaries, and route handlers |
-| Proxy | `proxy.ts` | Locale-aware request routing |
-| App | `src/_app` | Providers, global styles, app-wide routing and tRPC setup |
-| Pages | `src/_pages/<slice>` | UI and behavior for one route or route group |
-| Widgets | `src/widgets/<slice>` | Large reusable page blocks; currently includes the auth shell |
-| Features | `src/features/<slice>` | Reusable user actions such as language, theme, and social login |
-| Entities | `src/entities/<slice>` | Business models and reusable domain behavior |
-| Shared | `src/shared` | UI primitives, auth, database, API clients, storage, mail, and utilities |
+| Routes   | `app/`                 | App Router pages, layouts, loading and error boundaries, and route handlers |
+| Proxy    | `proxy.ts`             | Locale-aware request routing                                                |
+| App      | `src/_app`             | Providers, global styles, app-wide routing and tRPC setup                   |
+| Pages    | `src/_pages/<slice>`   | UI and behavior for one route or route group                                |
+| Widgets  | `src/widgets/<slice>`  | Large reusable page blocks; currently includes the auth shell               |
+| Features | `src/features/<slice>` | Reusable user actions such as language, theme, and social login             |
+| Entities | `src/entities/<slice>` | Business models and reusable domain behavior                                |
+| Shared   | `src/shared`           | UI primitives, auth, database, API clients, storage, mail, and utilities    |
 
 Add a layer or segment only when it has code to own. Use `ui`, `model`, `api`, `lib`, or `config` for segments; name other segments by their purpose. Keep shadcn primitives in `src/shared/ui/<name>` and project-agnostic helpers in `src/shared/lib/<topic>`.
 
@@ -55,6 +55,8 @@ Better Auth uses the Drizzle adapter with Postgres. Auth configuration and serve
 - `user_id` is a unique, system-assigned sequential identifier. It starts at `00001`, is left-padded to at least five digits, and can grow beyond five digits. PostgreSQL sequence allocation can leave gaps.
 - `camlife_id` is a separate, user-editable identifier. New accounts start with the same value as `user_id`; values are 3–32 ASCII letters, numbers, underscores, or hyphens and are unique without regard to case.
 - Profile settings are implemented in `src/_pages/dashboard/ui/account-settings.tsx` and `src/shared/auth/profile.ts`.
+- Authentication mail is composed in `src/shared/auth/email.ts` and rendered by the React Email activation, password-reset, and welcome templates in `src/shared/mail/templates`. They use the Camlife wordmark under `public/brand`. Local HTML previews are written under `.local/mail` when no Resend API key is configured.
+- Email verification and the other sign-in methods continue to the dashboard. The verification result page confirms success, offers an immediate continue action, and redirects automatically; resend links preserve the active locale.
 
 Keep the Drizzle schema and committed migrations in sync. Use `bun run db:generate` for schema changes and apply migrations with `bun run db:migrate`; do not edit generated snapshots by hand.
 

@@ -1,9 +1,8 @@
-import { getLocale, getTranslations } from 'next-intl/server'
-import { isAdmin } from '@/shared/auth'
+import { getTranslations } from 'next-intl/server'
 import { getSession } from '@/shared/auth/index.server'
-import { redirect } from '@/shared/i18n/navigation'
 import { AuthFormCard, AuthSwitchLink } from '@/widgets/auth-shell'
 import { ResendVerification } from './resend-verification'
+import { VerifiedEmailSuccess } from './verified-email-success'
 
 export async function VerifyEmail({
   searchParams,
@@ -37,9 +36,5 @@ export async function VerifyEmail({
       </AuthFormCard>
     )
   }
-  const locale = await getLocale()
-  return redirect({
-    href: isAdmin(session.user.role) ? '/dashboard' : '/',
-    locale,
-  })
+  return <VerifiedEmailSuccess email={session.user.email} />
 }
