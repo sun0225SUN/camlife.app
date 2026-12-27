@@ -1,6 +1,11 @@
 import { expect, it } from 'vitest'
 import { databasePhotoToAsset } from './database-photo'
-import { getActivityYear, getPhotoContributions } from './photo-activity'
+import {
+  getActivityYear,
+  getActivityYears,
+  getPhotoContributions,
+  groupPhotosByActivityDate,
+} from './photo-activity'
 
 const photo = {
   id: 'photo-1',
@@ -71,4 +76,6 @@ it('builds activity from capture dates and falls back to the newest photo year',
   expect(getPhotoContributions([asset], year)).toEqual([
     { date: '2024-06-02', count: 1 },
   ])
+  expect(getActivityYears([asset], 2026)).toEqual([2026, 2024])
+  expect(groupPhotosByActivityDate([asset]).get('2024-06-02')).toEqual([asset])
 })
