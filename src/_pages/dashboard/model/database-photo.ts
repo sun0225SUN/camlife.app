@@ -56,6 +56,7 @@ export function databasePhotoToAsset(photo: DatabasePhotoRecord): AssetItem {
     importedAt: photo.createdAt.getTime(),
     rating: photo.rating,
     flag: photo.isFavorite ? 'pick' : 'none',
+    title: photo.title,
     description: photo.description,
     tags: [],
     exif: {

@@ -73,6 +73,7 @@ interface AssetsState {
   selectAsset: (id: string | null, preview?: boolean) => void
   setRating: (id: string, rating: number) => void
   setFlag: (id: string, flag: AssetFlag) => void
+  setTitle: (id: string, title: string) => void
   setDescription: (id: string, description: string) => void
   addTag: (id: string, tag: string) => void
   removeTag: (id: string, tag: string) => void
@@ -407,6 +408,13 @@ export const useAssetsStore = create<AssetsState>((set, get) => ({
         item.id === id
           ? recordActivity(item, { flag: item.flag === flag ? 'none' : flag })
           : item,
+      ),
+    })),
+
+  setTitle: (id, title) =>
+    set((state) => ({
+      assets: state.assets.map((item) =>
+        item.id === id ? recordActivity(item, { title }) : item,
       ),
     })),
 

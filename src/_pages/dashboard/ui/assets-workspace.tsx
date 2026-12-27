@@ -1152,6 +1152,7 @@ export function AssetsWorkspace() {
                           onAddTag={state.addTag}
                           onRemoveTag={state.removeTag}
                           onSetDescription={state.setDescription}
+                          onSetTitle={state.setTitle}
                           onSetFlag={state.setFlag}
                           onSetRating={state.setRating}
                         />

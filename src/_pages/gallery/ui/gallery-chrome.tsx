@@ -24,7 +24,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
 import { type GalleryLayout, useGalleryLayout } from '../model/layout'
 import { useIsMobile, useScroll } from '../model/viewport'
 
-const githubUrl = 'https://github.com/sun0225SUN/camlife'
+const githubUrl = 'https://github.com/sun0225SUN/camlife.app'
 
 const tabs = [
   { path: '/', label: 'essential' },

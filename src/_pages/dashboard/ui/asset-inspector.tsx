@@ -1,6 +1,6 @@
 'use client'
 
-import { Check, Heart, Plus, Star, X } from 'lucide-react'
+import { Check, Heart, Plus, Sparkles, Star, X } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 import { type FormEvent, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
@@ -11,6 +11,7 @@ import { Input } from '@/shared/ui/input'
 import { Separator } from '@/shared/ui/separator'
 import { formatDimensions, formatFileSize } from '../model/asset-exif'
 import type { AssetFlag, AssetItem } from '../model/asset-loader'
+import { photoInfoError, usePhotoInfo } from '../model/use-photo-info'
 
 function InspectorSection({
   title,
@@ -47,6 +48,7 @@ export function AssetInspector({
   asset,
   onSetRating,
   onSetFlag,
+  onSetTitle,
   onSetDescription,
   onAddTag,
   onRemoveTag,
@@ -54,6 +56,7 @@ export function AssetInspector({
   asset: AssetItem
   onSetRating: (id: string, rating: number) => void
   onSetFlag: (id: string, flag: AssetFlag) => void
+  onSetTitle: (id: string, title: string) => void
   onSetDescription: (id: string, description: string) => void
   onAddTag: (id: string, tag: string) => void
   onRemoveTag: (id: string, tag: string) => void
@@ -63,14 +66,72 @@ export function AssetInspector({
   const [addingTag, setAddingTag] = useState(false)
   const [tagDraft, setTagDraft] = useState('')
   const [copiedHex, setCopiedHex] = useState<string | null>(null)
+  const [title, setTitle] = useState(asset.title)
+  const [description, setDescription] = useState(asset.description)
+  const [infoError, setInfoError] = useState<
+    'save-error' | 'generate-error' | 'missing-api-key' | null
+  >(null)
+  const [generating, setGenerating] = useState(false)
+  const photoInfo = usePhotoInfo((id, info) => {
+    onSetTitle(id, info.title)
+    onSetDescription(id, info.description)
+  })
+  const stored = !asset.url.startsWith('blob:')
 
   // Keep the preview mounted, but never carry a draft into another photo.
   const [editingId, setEditingId] = useState(asset.id)
   if (editingId !== asset.id) {
     setEditingId(asset.id)
+    setTitle(asset.title)
+    setDescription(asset.description)
+    setInfoError(null)
+    setGenerating(false)
     setAddingTag(false)
     setTagDraft('')
     setCopiedHex(null)
+  }
+
+  async function saveInfo(nextTitle: string, nextDescription: string) {
+    const trimmedTitle = nextTitle.trim()
+    const trimmedDescription = nextDescription.trim()
+    if (!trimmedTitle) {
+      setTitle(asset.title)
+      return
+    }
+    if (!stored) {
+      onSetTitle(asset.id, trimmedTitle)
+      onSetDescription(asset.id, trimmedDescription)
+      return
+    }
+    if (
+      trimmedTitle === asset.title &&
+      trimmedDescription === asset.description
+    ) {
+      return
+    }
+    try {
+      await photoInfo.save(asset.id, {
+        title: trimmedTitle,
+        description: trimmedDescription,
+      })
+      setInfoError(null)
+    } catch {
+      setInfoError('save-error')
+    }
+  }
+
+  async function generateInfo() {
+    setGenerating(true)
+    setInfoError(null)
+    try {
+      const saved = await photoInfo.generate(asset.id)
+      setTitle(saved.title)
+      setDescription(saved.description)
+    } catch (error) {
+      setInfoError(photoInfoError(error))
+    } finally {
+      setGenerating(false)
+    }
   }
 
   function handleCopyHex(hex: string) {
@@ -148,8 +209,55 @@ export function AssetInspector({
           </fieldset>
         ) : null}
 
+        <InspectorSection title={t('title')}>
+          <input
+            className='placeholder:text-muted-foreground/70 border-border/70 focus-visible:border-foreground/30 w-full rounded-md border bg-transparent px-2 py-1.5 text-sm font-medium outline-none'
+            maxLength={80}
+            onBlur={() => {
+              void saveInfo(title, description)
+            }}
+            onChange={(event) => setTitle(event.target.value)}
+            placeholder={t('title-placeholder')}
+            value={title}
+          />
+        </InspectorSection>
+        <InspectorSection title={t('description')}>
+          <textarea
+            className='placeholder:text-muted-foreground/70 border-border/70 focus-visible:border-foreground/30 w-full resize-none rounded-md border bg-transparent px-2 py-1.5 text-xs leading-relaxed outline-none'
+            maxLength={2000}
+            onBlur={() => {
+              void saveInfo(title, description)
+            }}
+            onChange={(event) => setDescription(event.target.value)}
+            placeholder={t('description-placeholder')}
+            rows={3}
+            value={description}
+          />
+        </InspectorSection>
+        {stored ? (
+          <Button
+            className={cn('w-full cursor-pointer', frostedPill, frostedHover)}
+            disabled={generating}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => {
+              void generateInfo()
+            }}
+            size='sm'
+            type='button'
+            variant='ghost'
+          >
+            <Sparkles data-icon='inline-start' />
+            {generating ? t('generating') : t('generate')}
+          </Button>
+        ) : null}
+        {infoError ? (
+          <p className='text-destructive text-xs'>{t(infoError)}</p>
+        ) : null}
         <div className='flex flex-col gap-0.5'>
-          <p className='truncate text-sm font-semibold' title={asset.name}>
+          <p
+            className='text-muted-foreground truncate text-xs'
+            title={asset.name}
+          >
             {asset.name}
           </p>
           <p className='text-muted-foreground text-xs tabular-nums'>
@@ -231,18 +339,6 @@ export function AssetInspector({
             />
             <InspectorRow label={t('type')} value={asset.fileType} />
           </div>
-        </InspectorSection>
-
-        <Separator />
-
-        <InspectorSection title={t('description')}>
-          <textarea
-            className='placeholder:text-muted-foreground/70 bg-transparent text-xs leading-relaxed outline-none focus:ring-0'
-            onChange={(event) => onSetDescription(asset.id, event.target.value)}
-            placeholder={t('description-placeholder')}
-            rows={2}
-            value={asset.description}
-          />
         </InspectorSection>
 
         <Separator />

@@ -33,6 +33,7 @@ function makeAsset(overrides: Partial<AssetItem>): AssetItem {
     importedAt: 100,
     rating: 0,
     flag: 'none',
+    title: '',
     description: '',
     tags: [],
     exif: {},

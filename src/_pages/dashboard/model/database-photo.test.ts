@@ -36,6 +36,7 @@ it('maps stored photos into one featured album while retaining capture metadata'
   expect(databasePhotoToAsset(photo)).toMatchObject({
     id: 'photo-1',
     name: 'Harbor.jpg',
+    title: 'Harbor',
     url: photo.url,
     size: 1200,
     folder: '精选',

@@ -22,6 +22,7 @@ export interface AssetItem {
   viewedAt?: number
   rating: number
   flag: AssetFlag
+  title: string
   description: string
   tags: string[]
   exif: AssetExif
@@ -221,6 +222,7 @@ async function loadLocalAsset(
       importedAt,
       rating: 0,
       flag: 'none',
+      title: file.name.replace(/\.[^.]+$/, '') || file.name,
       description: '',
       tags: [],
       exif,

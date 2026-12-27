@@ -27,6 +27,7 @@ export const env = createEnv({
     CLOUDFLARE_R2_SECRET_ACCESS_KEY: z.string().trim().min(1).optional(),
     CLOUDFLARE_R2_PREFIX: z.string().trim().min(1).optional(),
     CLOUDFLARE_R2_PUBLIC_URL: z.url().optional(),
+    DEEPSEEK_API_KEY: z.string().trim().min(1).optional(),
     NODE_ENV: z
       .enum(['development', 'test', 'production'])
       .default('development'),
@@ -55,6 +56,7 @@ export const env = createEnv({
       process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY,
     CLOUDFLARE_R2_PREFIX: process.env.CLOUDFLARE_R2_PREFIX,
     CLOUDFLARE_R2_PUBLIC_URL: process.env.CLOUDFLARE_R2_PUBLIC_URL,
+    DEEPSEEK_API_KEY: process.env.DEEPSEEK_API_KEY,
     NODE_ENV: process.env.NODE_ENV,
     NEXT_PUBLIC_CAMERA_MODEL_URL: process.env.NEXT_PUBLIC_CAMERA_MODEL_URL,
     NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN:

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { TRPCError } from '@trpc/server'
 import { and, asc, count, desc, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
+import { env } from '@/env'
 import {
   adminProcedure,
   createTRPCRouter,
@@ -18,6 +19,54 @@ import {
   StorageNotConfiguredError,
 } from '@/shared/storage/r2'
 import { createPhotoCategoryId } from '../model/photo-category-id'
+import { generatePhotoInfo } from '../model/photo-info'
+
+const photoInfoInput = z.object({
+  id: z.string().min(1),
+  title: z.string().trim().min(1).max(80),
+  description: z.string().trim().max(2000),
+})
+
+function httpsImageUrl(value: string | null) {
+  if (!value) return undefined
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' ? url.toString() : undefined
+  } catch {
+    return undefined
+  }
+}
+
+function photoPlace(photo: {
+  placeFormatted: string | null
+  city: string | null
+  region: string | null
+  country: string | null
+}) {
+  const place =
+    photo.placeFormatted?.trim() ||
+    [photo.city, photo.region, photo.country]
+      .map((part) => part?.trim())
+      .filter(Boolean)
+      .join(', ')
+  return place || undefined
+}
+
+async function savePhotoInfo(id: string, title: string, description: string) {
+  const [photo] = await db
+    .update(photos)
+    .set({ title, description, updatedAt: new Date() })
+    .where(eq(photos.id, id))
+    .returning({
+      id: photos.id,
+      title: photos.title,
+      description: photos.description,
+    })
+  if (!photo) {
+    throw new TRPCError({ code: 'NOT_FOUND', message: 'Photo not found' })
+  }
+  return photo
+}
 
 const imageType = z
   .string()
@@ -212,6 +261,62 @@ export const photosRouter = createTRPCRouter({
         return photo
       }),
   }),
+
+  updateInfo: adminProcedure
+    .input(photoInfoInput)
+    .mutation(({ input }) =>
+      savePhotoInfo(input.id, input.title, input.description),
+    ),
+
+  generateInfo: adminProcedure
+    .input(z.object({ id: z.string().min(1) }))
+    .mutation(async ({ input }) => {
+      if (!env.DEEPSEEK_API_KEY) {
+        throw new TRPCError({
+          code: 'PRECONDITION_FAILED',
+          message: 'DeepSeek is not configured',
+        })
+      }
+      const [photo] = await db
+        .select({
+          id: photos.id,
+          fileName: photos.fileName,
+          url: photos.url,
+          compressedUrl: photos.compressedUrl,
+          city: photos.city,
+          region: photos.region,
+          country: photos.country,
+          placeFormatted: photos.placeFormatted,
+        })
+        .from(photos)
+        .where(eq(photos.id, input.id))
+        .limit(1)
+      if (!photo) {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'Photo not found' })
+      }
+      const imageUrl =
+        httpsImageUrl(photo.compressedUrl) ?? httpsImageUrl(photo.url)
+      if (!imageUrl) {
+        throw new TRPCError({
+          code: 'BAD_REQUEST',
+          message: 'Photo has no public image URL',
+        })
+      }
+      let info: { title: string; description: string }
+      try {
+        info = await generatePhotoInfo({
+          imageUrl,
+          fileName: photo.fileName,
+          place: photoPlace(photo),
+        })
+      } catch {
+        throw new TRPCError({
+          code: 'BAD_GATEWAY',
+          message: 'Could not write the photo info',
+        })
+      }
+      return savePhotoInfo(photo.id, info.title, info.description)
+    }),
 
   prepareUpload: protectedProcedure
     .input(
