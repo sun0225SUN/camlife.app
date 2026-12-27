@@ -23,6 +23,7 @@ import {
 import { SidebarTrigger } from '@/shared/ui/sidebar'
 import { Spinner } from '@/shared/ui/spinner'
 import type { AssignableUserRole } from '../model/roles'
+import { DashboardUsersSkeleton } from './dashboard-panel-loading'
 
 function RoleBadge({ role, label }: { role: UserRole; label: string }) {
   return (
@@ -120,11 +121,7 @@ export function DashboardUsersLoading() {
   const currentUserId = useContext(CachedViewer)
   if (currentUserId) return <UsersTable currentUserId={currentUserId} />
 
-  return (
-    <UsersPanel>
-      <UsersLoading />
-    </UsersPanel>
-  )
+  return <DashboardUsersSkeleton />
 }
 
 export function UsersTable({ currentUserId }: { currentUserId: string }) {

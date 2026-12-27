@@ -6,7 +6,7 @@ const withNextIntl = createNextIntlPlugin('./src/shared/i18n/request.ts')
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
-  transpilePackages: ['@camlife/lightbox'],
+  transpilePackages: ['@camlife/calendar-heatmap', '@camlife/lightbox'],
   partialPrefetching: true,
   reactCompiler: true,
   turbopack: {

@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "license": "GPL-3.0-only",
+  "packageManager": "bun@1.5.0",
   "workspaces": [
     "packages/*"
   ],
@@ -27,8 +28,9 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1197.0",
     "@aws-sdk/s3-request-presigner": "^3.1197.0",
-    "@base-ui/react": "^1.10.0",
+    "@camlife/calendar-heatmap": "workspace:*",
     "@camlife/lightbox": "workspace:*",
+    "@base-ui/react": "^1.10.0",
     "@t3-oss/env-nextjs": "^0.13.11",
     "@tanstack/react-form": "^1.33.6",
     "@tanstack/react-query": "^5.108.10",
@@ -91,7 +93,6 @@
     "intl-messageformat": "13.0.0",
     "systeminformation": "6.4.1"
   },
-  "packageManager": "bun@1.4.4",
   "ignoreScripts": [
     "sharp",
     "unrs-resolver"

@@ -1,8 +1,9 @@
 'use client'
 
-import { Images, SlidersHorizontal, Users } from 'lucide-react'
+import { Aperture, Home, Images, Search, Settings2, Users } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { ComponentProps } from 'react'
+import { commandMenuOpenEvent } from '@/features/command-menu'
 import { isSuperAdmin } from '@/shared/auth'
 import { Link, usePathname } from '@/shared/i18n/navigation'
 import {
@@ -10,6 +11,7 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -36,6 +38,10 @@ export function AppSidebar({
     pathname === '/dashboard/settings' ||
     pathname.startsWith('/dashboard/settings/')
 
+  function openSearch() {
+    window.dispatchEvent(new Event(commandMenuOpenEvent))
+  }
+
   return (
     <Sidebar collapsible='icon' variant='inset' {...props}>
       <SidebarHeader>
@@ -43,19 +49,57 @@ export function AppSidebar({
       </SidebarHeader>
 
       <SidebarContent>
-        <SidebarGroup>
+        <SidebarGroup className='px-2 pt-2 pb-1'>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                className='border-input text-muted-foreground hover:bg-sidebar-accent h-9 gap-2.5 border bg-transparent font-normal'
+                onClick={openSearch}
+                tooltip={t('search')}
+              >
+                <Search aria-hidden='true' />
+                <NavLabel className='flex min-w-0 flex-1 items-center justify-between gap-2'>
+                  <span>{t('search')}</span>
+                  <kbd className='border-sidebar-border bg-sidebar-accent/50 text-muted-foreground inline-flex h-5 min-w-9 shrink-0 items-center justify-center rounded-sm border px-1.5 font-sans text-[10px] leading-none font-medium'>
+                    ⌘K
+                  </kbd>
+                </NavLabel>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarGroup>
+
+        <SidebarGroup className='px-2 py-1'>
           <SidebarMenu className='gap-1'>
             <SidebarMenuItem>
               <SidebarMenuButton
                 isActive={isAssetsActive}
                 render={<Link href='/dashboard' />}
-                tooltip={t('assets.title')}
+                tooltip={t('overview')}
               >
-                <Images aria-hidden='true' />
-                <NavLabel>{t('assets.title')}</NavLabel>
+                <Home aria-hidden='true' />
+                <NavLabel>{t('overview')}</NavLabel>
               </SidebarMenuButton>
             </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarGroup>
 
+        <SidebarGroup className='px-2 py-1'>
+          <SidebarGroupLabel>{t('applications')}</SidebarGroupLabel>
+          <SidebarMenu className='gap-1'>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                isActive={
+                  pathname === '/dashboard/library' ||
+                  pathname.startsWith('/dashboard/library/')
+                }
+                render={<Link href='/dashboard/library' />}
+                tooltip={t('library')}
+              >
+                <Images aria-hidden='true' />
+                <NavLabel>{t('library')}</NavLabel>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
             {showUsersLink ? (
               <SidebarMenuItem>
                 <SidebarMenuButton
@@ -68,6 +112,27 @@ export function AppSidebar({
                 </SidebarMenuButton>
               </SidebarMenuItem>
             ) : null}
+          </SidebarMenu>
+        </SidebarGroup>
+
+        <SidebarGroup className='px-2 py-1'>
+          <SidebarGroupLabel>{t('tools')}</SidebarGroupLabel>
+          <SidebarMenu className='gap-1'>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                render={
+                  <a
+                    href='https://studio.camlife.app'
+                    rel='noreferrer'
+                    target='_blank'
+                  />
+                }
+                tooltip={t('studio')}
+              >
+                <Aperture aria-hidden='true' />
+                <NavLabel>{t('studio')}</NavLabel>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
           </SidebarMenu>
         </SidebarGroup>
       </SidebarContent>
@@ -83,7 +148,7 @@ export function AppSidebar({
               tooltip={t('settings')}
             >
               <span className='flex size-8 shrink-0 items-center justify-center'>
-                <SlidersHorizontal aria-hidden='true' className='size-4' />
+                <Settings2 aria-hidden='true' className='size-4' />
               </span>
               <NavLabel>{t('settings')}</NavLabel>
             </SidebarMenuButton>

@@ -7,6 +7,7 @@ import { startTransition, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { signOut, useSession } from '@/shared/auth'
 import { usePathname, useRouter } from '@/shared/i18n/navigation'
+import { commandMenuOpenEvent } from '../model/events'
 import './command-menu.css'
 
 const guestPages = [
@@ -16,9 +17,15 @@ const guestPages = [
 
 const dashboardPage = {
   href: '/dashboard',
-  label: 'dashboard',
-  icon: '🗂️',
+  label: 'overview',
+  icon: '⌂',
 } as const
+
+const dashboardPages = [
+  dashboardPage,
+  { href: '/dashboard/library', label: 'library', icon: '▧' },
+  { href: '/dashboard/settings', label: 'settings', icon: '⚙' },
+] as const
 
 const galleryPages = [
   { href: '/', label: 'home', icon: '🏠' },
@@ -29,7 +36,7 @@ const galleryPages = [
   { href: '/explore', label: 'explore', icon: '🌍' },
 ] as const
 
-const pages = [...guestPages, dashboardPage, ...galleryPages]
+const pages = [...guestPages, ...dashboardPages, ...galleryPages]
 
 export function CommandMenu() {
   const [open, setOpen] = useState(false)
@@ -45,6 +52,7 @@ export function CommandMenu() {
   const nextLocale = locale === 'zh' ? 'en' : 'zh'
 
   useEffect(() => {
+    const openCommandMenu = () => setOpen(true)
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
@@ -54,7 +62,11 @@ export function CommandMenu() {
     }
 
     window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
+    window.addEventListener(commandMenuOpenEvent, openCommandMenu)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener(commandMenuOpenEvent, openCommandMenu)
+    }
   }, [])
 
   useEffect(() => {
@@ -146,9 +158,32 @@ export function CommandMenu() {
                     </Command.Item>
                   ))
                 )}
-                <Command.Item onSelect={() => goTo(dashboardPage.href)}>
-                  <span>{dashboardPage.icon}</span>
-                  {t(dashboardPage.label)}
+              </Command.Group>
+              <Command.Group heading={t('dashboard')}>
+                {dashboardPages.map((page) => (
+                  <Command.Item
+                    key={page.href}
+                    onSelect={() => goTo(page.href)}
+                  >
+                    <span>{page.icon}</span>
+                    {t(page.label)}
+                    <span className='raycast-meta'>{t('page')}</span>
+                  </Command.Item>
+                ))}
+              </Command.Group>
+              <Command.Group heading={t('tools')}>
+                <Command.Item
+                  onSelect={() => {
+                    window.open(
+                      'https://studio.camlife.app',
+                      '_blank',
+                      'noopener,noreferrer',
+                    )
+                    close()
+                  }}
+                >
+                  <span>↗</span>
+                  {t('studio')}
                   <span className='raycast-meta'>{t('page')}</span>
                 </Command.Item>
               </Command.Group>

@@ -8,6 +8,7 @@
         "@aws-sdk/client-s3": "^3.1197.0",
         "@aws-sdk/s3-request-presigner": "^3.1197.0",
         "@base-ui/react": "^1.10.0",
+        "@camlife/calendar-heatmap": "workspace:*",
         "@camlife/lightbox": "workspace:*",
         "@t3-oss/env-nextjs": "^0.13.11",
         "@tanstack/react-form": "^1.33.6",
@@ -68,9 +69,16 @@
         "vitest": "^5.1.2",
       },
     },
+    "packages/calendar-heatmap": {
+      "name": "@camlife/calendar-heatmap",
+      "version": "0.0.1",
+      "peerDependencies": {
+        "react": "^19.3.1",
+      },
+    },
     "packages/lightbox": {
       "name": "@camlife/lightbox",
-      "version": "0.0.0",
+      "version": "0.0.1",
       "dependencies": {
         "lucide-react": "^1.96.0",
       },
@@ -228,6 +236,8 @@
     "@biomejs/cli-win32-arm64": ["@biomejs/cli-win32-arm64@2.6.12", "https://registry.npmmirror.com/@biomejs/cli-win32-arm64/-/cli-win32-arm64-2.6.12.tgz", { "os": "win32", "cpu": "arm64" }, "sha512-1vENcqyuHk6T7BhHofv5WwEjqJe4l2GFYEsSuWdLPqeliWMuS4/DLJ7tE759KlVukKcX9W1+u22Wngfr/7w5lQ=="],
 
     "@biomejs/cli-win32-x64": ["@biomejs/cli-win32-x64@2.6.12", "https://registry.npmmirror.com/@biomejs/cli-win32-x64/-/cli-win32-x64-2.6.12.tgz", { "os": "win32", "cpu": "x64" }, "sha512-qhKrlRlhBo0gnkcWEgewBMBnq9Czv79vZvywR6PtVPO72KLdLF5pjsL+tOSSxXeCtHCCjObsEg+RLjF3L33sNw=="],
+
+    "@camlife/calendar-heatmap": ["@camlife/calendar-heatmap@workspace:packages/calendar-heatmap"],
 
     "@camlife/lightbox": ["@camlife/lightbox@workspace:packages/lightbox"],
 
