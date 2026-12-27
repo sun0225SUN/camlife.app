@@ -32,12 +32,17 @@ interface PhotoUploadClient {
         longitude?: number
         gpsAltitude?: number
         dateTimeOriginal?: Date
-      }) => Promise<unknown>
+        categoryId?: string
+      }) => Promise<{ id: string; categoryId: string | null }>
     }
   }
 }
 
-export async function publishPhoto(file: File, client: PhotoUploadClient) {
+export async function publishPhoto(
+  file: File,
+  client: PhotoUploadClient,
+  categoryId?: string,
+) {
   if (!file.type.startsWith('image/')) {
     throw new Error('Only images can be uploaded')
   }
@@ -47,11 +52,13 @@ export async function publishPhoto(file: File, client: PhotoUploadClient) {
   })
   await uploadFileToSignedUrl(file, prepared.signedUrl)
   const parsed = await readUploadedPhoto(file)
-  await client.photos.create.mutate({
+  const photo = await client.photos.create.mutate({
     key: prepared.key,
     url: prepared.publicUrl,
     fileName: file.name,
     fileSize: file.size,
+    categoryId,
     ...parsed,
   })
+  return photo
 }

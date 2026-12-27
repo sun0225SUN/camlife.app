@@ -56,13 +56,38 @@ afterEach(() => {
     layout: 'tiles',
     zoom: 3,
     libraryScale: 'all',
-    libraryAspectGrid: true,
+    libraryAspectGrid: false,
     libraryFilterFavorites: false,
   })
   vi.restoreAllMocks()
 })
 
 describe('assets store', () => {
+  it('hydrates stored photos into the library without duplicating active local previews', () => {
+    const store = useAssetsStore.getState
+    const local = makeAsset({
+      id: 'photo-1',
+      url: 'blob:photo-1',
+      libraryFolder: 'Featured',
+      relativePath: 'Featured/Harbor.jpg',
+    })
+    const stored = makeAsset({
+      id: 'photo-1',
+      url: 'https://files.example/Harbor.jpg',
+      libraryFolder: 'Featured',
+      relativePath: 'Featured/Harbor.jpg',
+    })
+
+    store().addAssets([local])
+    useAssetsStore.setState({ folderPaths: ['2019', '2024/06'] })
+    store().hydrateDatabaseAssets([stored], ['Featured'])
+
+    expect(store().assets).toEqual([local])
+    expect(store().folderPaths).toContain('Featured')
+    expect(store().folderPaths).not.toContain('2019')
+    expect(store().folderPaths).not.toContain('2024/06')
+  })
+
   it('selects a folder without navigating and clears it on photo selection or navigation', () => {
     const store = useAssetsStore.getState
     store().navigate(albumsRoot)
@@ -219,7 +244,7 @@ describe('assets store', () => {
   it('toggles library aspect grid, scale, and favorites filter', () => {
     const store = useAssetsStore.getState
     expect(store().libraryScale).toBe('all')
-    expect(store().libraryAspectGrid).toBe(true)
+    expect(store().libraryAspectGrid).toBe(false)
     expect(store().libraryFilterFavorites).toBe(false)
 
     store().setLibraryScale('years')
@@ -227,7 +252,7 @@ describe('assets store', () => {
     store().setLibraryFilterFavorites(true)
 
     expect(store().libraryScale).toBe('years')
-    expect(store().libraryAspectGrid).toBe(false)
+    expect(store().libraryAspectGrid).toBe(true)
     expect(store().libraryFilterFavorites).toBe(true)
   })
 

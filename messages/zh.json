@@ -329,6 +329,8 @@
       "search-placeholder": "搜索",
       "map-view": "地图视图",
       "drop-title": "松开以导入图片",
+      "load-error": "照片加载失败。",
+      "retry": "重试",
       "empty-title": "图库为空",
       "empty-description": "导入照片或拖入文件夹即可开始浏览。文件仅保留在当前浏览器会话中。",
       "local-hint": "当前仅在本地浏览器内存中读取，不会上传到服务器。",
@@ -418,8 +420,8 @@
       "library-grid-square": "收起为正方形无缝网格",
       "library-filter": "筛选与排序",
       "library-favorites-only": "仅显示个人收藏",
-      "library-synced": "本地图库",
       "collections": "精选集",
+      "uncategorized": "未分类",
       "albums": "相簿",
       "all-albums": "所有相簿",
       "pinned": "已置顶",
@@ -454,14 +456,16 @@
       "import-error": "导入中断，请检查文件访问权限后重试。",
       "import-cloud-failed": "有 {count} 张照片没有存到 Cloudflare R2。",
       "edit": {
-        "create": "新建文件夹",
+        "create": "新建分类",
         "rename": "重命名照片",
+        "rename-category": "重命名分类",
         "move": "移动照片",
-        "destination": "目标文件夹",
+        "destination": "目标分类",
         "cancel": "取消",
         "invalid-name": "请输入有效名称，名称不能包含斜杠。",
         "name-exists": "此文件夹中已存在同名项目。",
-        "missing-item": "此照片已不在图库中。"
+        "missing-item": "此照片或分类已不可用。",
+        "request-failed": "分类操作失败，请重试。"
       }
     }
   },

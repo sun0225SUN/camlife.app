@@ -1,7 +1,13 @@
-import { ChevronRight, Folder, Heart, Star } from 'lucide-react'
+import { ChevronRight, Folder, Heart, PencilLine, Star } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef } from 'react'
 import { cn } from '@/shared/lib/cn'
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger,
+} from '@/shared/ui/context-menu'
 import { formatFileSize } from '../model/asset-exif'
 import type { AssetItem } from '../model/asset-loader'
 import {
@@ -19,38 +25,62 @@ const selectedClass = 'bg-accent text-accent-foreground hover:bg-accent'
 type FolderProps = {
   folders: LibraryFolder[]
   onOpen: (path: string) => void
+  renamablePaths?: ReadonlySet<string>
+  onRename?: (path: string) => void
 }
 
-export function AlbumFolderTiles({ folders, onOpen }: FolderProps) {
+export function AlbumFolderTiles({
+  folders,
+  onOpen,
+  renamablePaths,
+  onRename,
+}: FolderProps) {
   const t = useTranslations('dashboard.assets')
   return (
     <>
-      {folders.map((folder) => (
-        <FolderButton
-          path={folder.path}
-          onOpen={onOpen}
-          className='group focus-visible:ring-ring flex min-w-0 cursor-pointer flex-col items-center gap-1.5 rounded-lg px-1.5 py-3 text-center outline-none focus-visible:ring-2'
-          key={folder.path}
-          title={folder.name}
-        >
-          <span
-            aria-hidden='true'
-            className='group-hover:bg-accent/75 grid size-(--photo-icon-size) max-w-full place-items-center rounded-lg'
+      {folders.map((folder) => {
+        const tile = (
+          <FolderButton
+            path={folder.path}
+            onOpen={onOpen}
+            className='group focus-visible:ring-ring flex min-w-0 cursor-pointer flex-col items-center gap-1.5 rounded-lg px-1.5 py-3 text-center outline-none focus-visible:ring-2'
+            title={folder.name}
           >
-            <span className='relative block h-[72%] w-[84%]'>
-              <span className='absolute inset-x-0 top-[13%] bottom-0 rounded-md bg-linear-to-b from-[#63c4ee] to-[#278bc2]' />
-              <span className='absolute top-0 left-0 h-[30%] w-[44%] rounded-t-md bg-linear-to-b from-[#63c4ee] to-[#278bc2]' />
-              <span className='absolute inset-x-0 top-[18%] bottom-0 rounded-md border-t-[2.5px] border-white bg-linear-to-b from-[#71cef5] to-[#46afe0] shadow-sm' />
+            <span
+              aria-hidden='true'
+              className='group-hover:bg-accent/75 grid size-(--photo-icon-size) max-w-full place-items-center rounded-lg'
+            >
+              <span className='relative block h-[72%] w-[84%]'>
+                <span className='absolute inset-x-0 top-[13%] bottom-0 rounded-md bg-linear-to-b from-[#63c4ee] to-[#278bc2]' />
+                <span className='absolute top-0 left-0 h-[30%] w-[44%] rounded-t-md bg-linear-to-b from-[#63c4ee] to-[#278bc2]' />
+                <span className='absolute inset-x-0 top-[18%] bottom-0 rounded-md border-t-[2.5px] border-white bg-linear-to-b from-[#71cef5] to-[#46afe0] shadow-sm' />
+              </span>
             </span>
-          </span>
-          <span className='group-hover:bg-accent max-w-full truncate rounded-md px-1.5 py-0.5 text-sm font-medium'>
-            {folder.name}
-          </span>
-          <span className='sr-only'>
-            {t('photo-count', { count: folder.count })}
-          </span>
-        </FolderButton>
-      ))}
+            <span className='group-hover:bg-accent max-w-full truncate rounded-md px-1.5 py-0.5 text-sm font-medium'>
+              {folder.name}
+            </span>
+            <span className='sr-only'>
+              {t('photo-count', { count: folder.count })}
+            </span>
+          </FolderButton>
+        )
+
+        if (!onRename || !renamablePaths?.has(folder.path)) {
+          return <div key={folder.path}>{tile}</div>
+        }
+
+        return (
+          <ContextMenu key={folder.path}>
+            <ContextMenuTrigger render={tile} />
+            <ContextMenuContent>
+              <ContextMenuItem onClick={() => onRename(folder.path)}>
+                <PencilLine />
+                {t('edit.rename-category')}
+              </ContextMenuItem>
+            </ContextMenuContent>
+          </ContextMenu>
+        )
+      })}
     </>
   )
 }

@@ -293,14 +293,6 @@ export function LibraryView({
           </div>
         )}
       </div>
-
-      {/* macOS Photos style centered footer summary at end of scroll */}
-      <div className='mt-10 flex flex-col items-center justify-center gap-0.5 text-center'>
-        <p className='text-sm font-semibold tabular-nums'>
-          {t('photo-count', { count: assets.length })}
-        </p>
-        <p className='text-muted-foreground text-xs'>{t('library-synced')}</p>
-      </div>
     </div>
   )
 }

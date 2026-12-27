@@ -13,6 +13,7 @@ import type { LibraryFolder } from '../model/photo-library'
 export type LibraryEdit =
   | { kind: 'create' }
   | { kind: 'rename'; asset: AssetItem }
+  | { kind: 'rename-category'; category: { id: string; name: string } }
   | { kind: 'move'; asset: AssetItem }
 
 const backdropClass = 'fixed inset-0 z-40 bg-black/55'
@@ -27,22 +28,32 @@ export function LibraryEditDialog({
 }: {
   edit: LibraryEdit
   folders: LibraryFolder[]
-  onSubmit: (value: string) => LibraryEditResult
+  onSubmit: (value: string) => LibraryEditResult | Promise<LibraryEditResult>
   onClose: () => void
 }) {
   const t = useTranslations('dashboard.assets')
   const [value, setValue] = useState(
-    edit.kind === 'rename' ? edit.asset.name : '',
+    edit.kind === 'rename'
+      ? edit.asset.name
+      : edit.kind === 'rename-category'
+        ? edit.category.name
+        : '',
   )
   const [error, setError] = useState<LibraryEditResult>(null)
+  const [submitting, setSubmitting] = useState(false)
   const inputId = useId()
   const title = t(`edit.${edit.kind}`)
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const result = onSubmit(value)
-    if (result) setError(result)
-    else onClose()
+    setSubmitting(true)
+    try {
+      const result = await onSubmit(value)
+      if (result) setError(result)
+      else onClose()
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -68,7 +79,7 @@ export function LibraryEditDialog({
                   onChange={(event) => setValue(event.target.value)}
                   value={value}
                 >
-                  <option value=''>{t('all-albums')}</option>
+                  <option value=''>{t('uncategorized')}</option>
                   {folders.map((folder) => (
                     <option key={folder.path} value={folder.path}>
                       {folder.path}
@@ -78,7 +89,7 @@ export function LibraryEditDialog({
               ) : (
                 <Input
                   id={inputId}
-                  maxLength={255}
+                  maxLength={80}
                   onChange={(event) => setValue(event.target.value)}
                   value={value}
                 />
@@ -94,13 +105,16 @@ export function LibraryEditDialog({
                 render={
                   <Button
                     className={cn(frostedPill, frostedHover)}
+                    disabled={submitting}
                     variant='ghost'
                   />
                 }
               >
                 {t('edit.cancel')}
               </Dialog.Close>
-              <Button type='submit'>{title}</Button>
+              <Button disabled={submitting} type='submit'>
+                {title}
+              </Button>
             </div>
           </form>
         </Dialog.Popup>

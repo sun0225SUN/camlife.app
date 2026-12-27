@@ -1,8 +1,15 @@
 import { randomUUID } from 'node:crypto'
 import { TRPCError } from '@trpc/server'
+import { and, asc, count, desc, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
-import { createTRPCRouter, protectedProcedure } from '@/shared/api/trpc'
+import {
+  adminProcedure,
+  createTRPCRouter,
+  protectedProcedure,
+} from '@/shared/api/trpc'
+import { isAdmin } from '@/shared/auth/roles'
 import { db } from '@/shared/db'
+import { photoCategories } from '@/shared/db/schema/photo-categories'
 import { photos } from '@/shared/db/schema/photos'
 import {
   createPhotoUpload,
@@ -10,6 +17,7 @@ import {
   expectedPublicUrl,
   StorageNotConfiguredError,
 } from '@/shared/storage/r2'
+import { createPhotoCategoryId } from '../model/photo-category-id'
 
 const imageType = z
   .string()
@@ -23,6 +31,7 @@ const createPhotoInput = z.object({
   fileName: z.string().trim().min(1),
   fileSize: z.number().int().positive(),
   title: z.string().trim().min(1),
+  categoryId: z.string().min(1).optional(),
   width: z.number().int().positive().optional(),
   height: z.number().int().positive().optional(),
   aspectRatio: optionalNumber,
@@ -54,6 +63,156 @@ function storageError(error: unknown): never {
 }
 
 export const photosRouter = createTRPCRouter({
+  list: protectedProcedure.query(({ ctx }) =>
+    db
+      .select({
+        id: photos.id,
+        categoryId: photos.categoryId,
+        categoryName: photoCategories.name,
+        url: photos.url,
+        fileName: photos.fileName,
+        fileSize: photos.fileSize,
+        title: photos.title,
+        description: photos.description,
+        rating: photos.rating,
+        isFavorite: photos.isFavorite,
+        width: photos.width,
+        height: photos.height,
+        compressedUrl: photos.compressedUrl,
+        make: photos.make,
+        model: photos.model,
+        lensModel: photos.lensModel,
+        focalLength: photos.focalLength,
+        fNumber: photos.fNumber,
+        iso: photos.iso,
+        exposureTime: photos.exposureTime,
+        latitude: photos.latitude,
+        longitude: photos.longitude,
+        dateTimeOriginal: photos.dateTimeOriginal,
+        createdAt: photos.createdAt,
+        updatedAt: photos.updatedAt,
+      })
+      .from(photos)
+      .leftJoin(photoCategories, eq(photos.categoryId, photoCategories.id))
+      .where(
+        isAdmin(ctx.userRole) ? undefined : eq(photos.visibility, 'public'),
+      )
+      .orderBy(
+        desc(sql`coalesce(${photos.dateTimeOriginal}, ${photos.createdAt})`),
+      ),
+  ),
+
+  categories: createTRPCRouter({
+    list: protectedProcedure.query(({ ctx }) => {
+      const admin = isAdmin(ctx.userRole)
+      return db
+        .select({
+          id: photoCategories.id,
+          name: photoCategories.name,
+          count: count(photos.id),
+          isDefault: sql<boolean>`${photoCategories.id} = 'featured'`,
+        })
+        .from(photoCategories)
+        .leftJoin(
+          photos,
+          and(
+            eq(photos.categoryId, photoCategories.id),
+            admin ? undefined : eq(photos.visibility, 'public'),
+          ),
+        )
+        .groupBy(photoCategories.id)
+        .having(admin ? undefined : sql`count(${photos.id}) > 0`)
+        .orderBy(asc(photoCategories.createdAt))
+    }),
+
+    create: adminProcedure
+      .input(z.object({ name: z.string().trim().min(1).max(80) }))
+      .mutation(async ({ input }) => {
+        const [category] = await db
+          .insert(photoCategories)
+          .values({ id: createPhotoCategoryId(), name: input.name })
+          .onConflictDoNothing({ target: photoCategories.name })
+          .returning({ id: photoCategories.id, name: photoCategories.name })
+        if (!category) {
+          throw new TRPCError({
+            code: 'CONFLICT',
+            message: 'A category with this name already exists',
+          })
+        }
+        return category
+      }),
+
+    rename: adminProcedure
+      .input(
+        z.object({
+          id: z.string().min(1),
+          name: z.string().trim().min(1).max(80),
+        }),
+      )
+      .mutation(async ({ input }) => {
+        try {
+          const [category] = await db
+            .update(photoCategories)
+            .set({ name: input.name, updatedAt: new Date() })
+            .where(eq(photoCategories.id, input.id))
+            .returning({ id: photoCategories.id, name: photoCategories.name })
+          if (!category) {
+            throw new TRPCError({
+              code: 'NOT_FOUND',
+              message: 'Photo category not found',
+            })
+          }
+          return category
+        } catch (error) {
+          if (error instanceof TRPCError) throw error
+          if (
+            error &&
+            typeof error === 'object' &&
+            'code' in error &&
+            error.code === '23505'
+          ) {
+            throw new TRPCError({
+              code: 'CONFLICT',
+              message: 'A category with this name already exists',
+            })
+          }
+          throw error
+        }
+      }),
+
+    movePhoto: adminProcedure
+      .input(
+        z.object({
+          photoId: z.string().min(1),
+          categoryId: z.string().min(1).nullable(),
+        }),
+      )
+      .mutation(async ({ input }) => {
+        if (input.categoryId) {
+          const [category] = await db
+            .select({ id: photoCategories.id })
+            .from(photoCategories)
+            .where(eq(photoCategories.id, input.categoryId))
+            .limit(1)
+          if (!category) {
+            throw new TRPCError({
+              code: 'NOT_FOUND',
+              message: 'Photo category not found',
+            })
+          }
+        }
+        const [photo] = await db
+          .update(photos)
+          .set({ categoryId: input.categoryId, updatedAt: new Date() })
+          .where(eq(photos.id, input.photoId))
+          .returning({ id: photos.id })
+        if (!photo) {
+          throw new TRPCError({ code: 'NOT_FOUND', message: 'Photo not found' })
+        }
+        return photo
+      }),
+  }),
+
   prepareUpload: protectedProcedure
     .input(
       z.object({ fileName: z.string().trim().min(1), fileType: imageType }),
@@ -85,7 +244,11 @@ export const photosRouter = createTRPCRouter({
       const { key, ...record } = input
       const [photo] = await db
         .insert(photos)
-        .values({ id: randomUUID(), ...record, objectKey: key })
+        .values({
+          id: randomUUID(),
+          ...record,
+          objectKey: key,
+        })
         .returning()
 
       if (!photo) {

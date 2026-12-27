@@ -8,6 +8,7 @@ import {
   Download,
   Ellipsis,
   Eye,
+  Folder,
   FolderInput,
   FolderPlus,
   GalleryThumbnails,
@@ -133,11 +134,13 @@ export function PhotosSidebar({
   open,
   onCollapse,
   onNavigate,
+  categories,
 }: {
   current: LibraryLocation
   open: boolean
   onCollapse: () => void
   onNavigate: (location: LibraryLocation) => void
+  categories: { id: string; name: string; count: number; isDefault: boolean }[]
 }) {
   const t = useTranslations('dashboard.assets')
 
@@ -179,11 +182,13 @@ export function PhotosSidebar({
   ) {
     const active =
       location.kind === 'folder'
-        ? current.kind === 'folder'
+        ? current.kind === 'folder' && current.path === location.path
         : sameLibraryLocation(current, location)
     return (
       <button
-        key={location.kind}
+        key={
+          location.kind === 'folder' ? `folder:${location.path}` : location.kind
+        }
         aria-current={active ? 'location' : undefined}
         className={cn(
           'focus-visible:ring-ring flex h-8 min-w-0 shrink-0 cursor-pointer items-center gap-2 rounded-lg px-2 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-inset lg:px-3',
@@ -246,6 +251,13 @@ export function PhotosSidebar({
             albumsRoot,
             t('all-albums'),
             <GalleryVertical className='size-4.5' />,
+          )}
+          {categories.map((category) =>
+            locationButton(
+              { kind: 'folder', path: category.name },
+              category.name,
+              <Folder className='size-4.5' />,
+            ),
           )}
         </LocationGroup>
         <LocationGroup title={t('pinned')}>

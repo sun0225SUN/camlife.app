@@ -19,12 +19,14 @@ import { useTRPCClient } from '@/_app/trpc/client'
 import { cn } from '@/shared/lib/cn'
 import { Button, buttonVariants } from '@/shared/ui/button'
 import { frostedHover, frostedPill, frostedToolbar } from '@/shared/ui/frosted'
+import { Skeleton } from '@/shared/ui/skeleton'
 import { toast } from '@/shared/ui/toast'
 import { readDroppedFiles } from '../model/asset-drop'
 import { type AssetItem, loadLocalAssets } from '../model/asset-loader'
 import {
   filterAndSortAssets,
   getLocationSort,
+  type LibraryScale,
   useAssetsStore,
 } from '../model/assets-store'
 import {
@@ -39,6 +41,7 @@ import {
   photosForLocation,
 } from '../model/photo-library'
 import { publishPhoto } from '../model/publish-photo'
+import { useDatabasePhotos } from '../model/use-database-photos'
 import { AssetInspector } from './asset-inspector'
 import { AssetsMap } from './assets-map'
 import {
@@ -62,6 +65,90 @@ const iconSizes: Record<number, string> = {
 }
 const iconGridClass =
   'grid grid-cols-[repeat(auto-fill,minmax(min(100%,var(--photo-item-size)),1fr))] items-start gap-x-2 gap-y-3 sm:gap-y-4'
+const seamlessLibraryColumns: Record<number, string> = {
+  1: 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4',
+  2: 'grid-cols-3 sm:grid-cols-4 lg:grid-cols-5',
+  3: 'grid-cols-3 sm:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7',
+  4: 'grid-cols-4 sm:grid-cols-6 lg:grid-cols-7 xl:grid-cols-9',
+  5: 'grid-cols-5 sm:grid-cols-7 lg:grid-cols-9 xl:grid-cols-11',
+}
+const aspectLibraryColumns: Record<number, string> = {
+  1: 'grid-cols-2 sm:grid-cols-3',
+  2: 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4',
+  3: 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5',
+  4: 'grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6',
+  5: 'grid-cols-4 sm:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8',
+}
+
+function LibraryLoadingGrid({
+  scale,
+  zoom,
+  aspectGrid,
+}: {
+  scale: LibraryScale
+  zoom: number
+  aspectGrid: boolean
+}) {
+  if (scale !== 'all') {
+    return (
+      <div className='mx-auto grid w-full max-w-300 grid-cols-1 gap-8'>
+        {['period-a', 'period-b', 'period-c'].map((period) => (
+          <Skeleton
+            className={cn(
+              'w-full rounded-xl',
+              scale === 'years' ? 'aspect-3/2' : 'aspect-video',
+            )}
+            key={period}
+          />
+        ))}
+      </div>
+    )
+  }
+
+  return (
+    <div
+      className={cn(
+        'grid',
+        aspectGrid
+          ? cn(
+              'items-stretch gap-x-4 gap-y-6 sm:gap-x-5 sm:gap-y-8',
+              aspectLibraryColumns[zoom] ?? aspectLibraryColumns[3],
+            )
+          : cn(
+              'gap-0.5',
+              seamlessLibraryColumns[zoom] ?? seamlessLibraryColumns[3],
+            ),
+      )}
+    >
+      {[
+        'photo-1',
+        'photo-2',
+        'photo-3',
+        'photo-4',
+        'photo-5',
+        'photo-6',
+        'photo-7',
+        'photo-8',
+        'photo-9',
+        'photo-10',
+        'photo-11',
+        'photo-12',
+      ].map((photo, index) => (
+        <Skeleton
+          className={cn(
+            'w-full rounded-none',
+            aspectGrid
+              ? ['aspect-4/3', 'aspect-square', 'aspect-3/2', 'aspect-3/4'][
+                  index % 4
+                ]
+              : 'aspect-square',
+          )}
+          key={photo}
+        />
+      ))}
+    </div>
+  )
+}
 
 function PaneScrollbar({ className }: { className: string }) {
   return (
@@ -109,6 +196,8 @@ export function AssetsWorkspace() {
   const libraryTransition = useRef<ViewTransition | null>(null)
   const jumpTo = useRef<string | null>(null)
   const state = useAssetsStore()
+  const { photos: databasePhotosQuery, categories: databaseCategoriesQuery } =
+    useDatabasePhotos()
 
   const {
     assets,
@@ -123,11 +212,22 @@ export function AssetsWorkspace() {
   const { sortBy, sortDir } = getLocationSort(state)
   const location = state.locations[state.locationIndex] ?? libraryRoot
   const isLibrary = location.kind === 'library'
+  const databaseAssetsPending =
+    databasePhotosQuery.data?.some(
+      (photo) => !assets.some((asset) => asset.id === photo.id),
+    ) ?? false
+  const isLibraryLoading =
+    isLibrary &&
+    assets.length === 0 &&
+    (databasePhotosQuery.isLoading || databaseAssetsPending)
+  const hasLibraryLoadError =
+    isLibrary && assets.length === 0 && databasePhotosQuery.isError
   const path = location.kind === 'folder' ? location.path : ''
   const query = searchQuery.trim().toLowerCase()
   const isSearching = query.length > 0
   const activeView = location.kind === 'map' ? 'map' : layout
   const showImportPrompt =
+    !databasePhotosQuery.isLoading &&
     !isSearching &&
     !libraryFilterFavorites &&
     !assets.length &&
@@ -455,10 +555,18 @@ export function AssetsWorkspace() {
     try {
       const { files, paths } = await getFiles()
       let cloudFailed = 0
+      const databaseIds = new Map<File, string>()
+      const activeCategory =
+        location.kind === 'folder'
+          ? databaseCategoriesQuery.data?.find(
+              (category) => category.name === location.path,
+            )
+          : databaseCategoriesQuery.data?.find((category) => category.isDefault)
       for (const file of files) {
         if (!file.type.startsWith('image/')) continue
         try {
-          await publishPhoto(file, trpc)
+          const photo = await publishPhoto(file, trpc, activeCategory?.id)
+          databaseIds.set(file, photo.id)
         } catch {
           cloudFailed += 1
         }
@@ -473,7 +581,10 @@ export function AssetsWorkspace() {
             title: t('import-processing', { processed, total }),
           })
         },
+        databaseIds,
+        activeCategory?.name,
       )
+      if (databaseIds.size) await databasePhotosQuery.refetch()
       const cloudNote = cloudFailed
         ? t('import-cloud-failed', { count: cloudFailed })
         : undefined
@@ -531,11 +642,81 @@ export function AssetsWorkspace() {
     void runImport(() => readDroppedFiles(event.dataTransfer))
   }
 
-  function submitEdit(value: string) {
+  async function submitEdit(value: string) {
     if (!edit) return null
     if (edit.kind === 'rename') return state.renameAsset(edit.asset.id, value)
-    if (edit.kind === 'move') return state.moveAsset(edit.asset.id, value)
-    return state.createFolder(path, value)
+    if (edit.kind === 'rename-category') {
+      try {
+        await trpc.photos.categories.rename.mutate({
+          id: edit.category.id,
+          name: value.trim(),
+        })
+        if (
+          location.kind === 'folder' &&
+          location.path === edit.category.name
+        ) {
+          state.navigate({ kind: 'folder', path: value.trim() })
+        }
+        await Promise.all([
+          databasePhotosQuery.refetch(),
+          databaseCategoriesQuery.refetch(),
+        ])
+        return null
+      } catch (error) {
+        if (
+          error &&
+          typeof error === 'object' &&
+          'data' in error &&
+          error.data &&
+          typeof error.data === 'object' &&
+          'code' in error.data &&
+          error.data.code === 'CONFLICT'
+        ) {
+          return 'name-exists'
+        }
+        return 'request-failed'
+      }
+    }
+    if (edit.kind === 'move') {
+      if (edit.asset.databaseCategoryId === undefined)
+        return state.moveAsset(edit.asset.id, value)
+      const category = value
+        ? databaseCategoriesQuery.data?.find((item) => item.name === value)
+        : undefined
+      if (value && !category) return 'missing-item'
+      try {
+        await trpc.photos.categories.movePhoto.mutate({
+          photoId: edit.asset.id,
+          categoryId: category?.id ?? null,
+        })
+        await Promise.all([
+          databasePhotosQuery.refetch(),
+          databaseCategoriesQuery.refetch(),
+        ])
+        return null
+      } catch {
+        return 'request-failed'
+      }
+    }
+
+    try {
+      await trpc.photos.categories.create.mutate({ name: value.trim() })
+      await databaseCategoriesQuery.refetch()
+      return null
+    } catch (error) {
+      if (
+        error &&
+        typeof error === 'object' &&
+        'data' in error &&
+        error.data &&
+        typeof error.data === 'object' &&
+        'code' in error.data &&
+        error.data.code === 'CONFLICT'
+      ) {
+        return 'name-exists'
+      }
+      return 'request-failed'
+    }
   }
 
   const fileProps = {
@@ -579,6 +760,7 @@ export function AssetsWorkspace() {
         )}
       >
         <PhotosSidebar
+          categories={databaseCategoriesQuery.data ?? []}
           open={sidebarOpen}
           onCollapse={() => setSidebarOpen(false)}
           current={location}
@@ -689,7 +871,37 @@ export function AssetsWorkspace() {
                   className='grid min-h-full grid-cols-1'
                   style={{ minWidth: 0 }}
                 >
-                  {location.kind === 'map' ? null : !visibleFolders.length &&
+                  {location.kind === 'map' ? null : isLibraryLoading ? (
+                    <div
+                      className={cn(
+                        'min-h-full',
+                        libraryScale === 'all' && !libraryAspectGrid
+                          ? 'px-0 pb-10'
+                          : 'px-4 pb-12 sm:px-6',
+                      )}
+                    >
+                      <LibraryLoadingGrid
+                        aspectGrid={libraryAspectGrid}
+                        scale={libraryScale}
+                        zoom={zoom}
+                      />
+                    </div>
+                  ) : hasLibraryLoadError ? (
+                    <div
+                      className='text-muted-foreground flex min-h-full flex-col items-center justify-center gap-3 px-5 text-center text-sm'
+                      role='alert'
+                    >
+                      <p>{t('load-error')}</p>
+                      <Button
+                        onClick={() => void databasePhotosQuery.refetch()}
+                        size='sm'
+                        type='button'
+                        variant='outline'
+                      >
+                        {t('retry')}
+                      </Button>
+                    </div>
+                  ) : !visibleFolders.length &&
                     !visibleAssets.length &&
                     !(showColumns && path) ? (
                     <div className='flex min-h-full flex-col items-center justify-center gap-2 px-5 py-6 text-center'>
@@ -830,12 +1042,44 @@ export function AssetsWorkspace() {
                           <AlbumFolderTiles
                             folders={visibleFolders}
                             onOpen={openFolder}
+                            onRename={(path) => {
+                              const category =
+                                databaseCategoriesQuery.data?.find(
+                                  (item) => item.name === path,
+                                )
+                              if (category) {
+                                setEdit({ kind: 'rename-category', category })
+                              }
+                            }}
+                            renamablePaths={
+                              new Set(
+                                (databaseCategoriesQuery.data ?? []).map(
+                                  (category) => category.name,
+                                ),
+                              )
+                            }
                           />
                         ) : (
                           <div className={iconGridClass}>
                             <AlbumFolderTiles
                               folders={visibleFolders}
                               onOpen={openFolder}
+                              onRename={(path) => {
+                                const category =
+                                  databaseCategoriesQuery.data?.find(
+                                    (item) => item.name === path,
+                                  )
+                                if (category) {
+                                  setEdit({ kind: 'rename-category', category })
+                                }
+                              }}
+                              renamablePaths={
+                                new Set(
+                                  (databaseCategoriesQuery.data ?? []).map(
+                                    (category) => category.name,
+                                  ),
+                                )
+                              }
                             />
                           </div>
                         )

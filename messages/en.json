@@ -329,6 +329,8 @@
       "search-placeholder": "Search",
       "map-view": "Map view",
       "drop-title": "Drop photos to import",
+      "load-error": "Could not load your photos.",
+      "retry": "Try again",
       "empty-title": "Your library is empty",
       "empty-description": "Import photos or drop a folder to start browsing. Your files stay in this browser session.",
       "local-hint": "Files are read locally in browser memory only — nothing is uploaded.",
@@ -418,8 +420,8 @@
       "library-grid-square": "Show square photo grid",
       "library-filter": "Filter and sort",
       "library-favorites-only": "Favorites only",
-      "library-synced": "Local Library",
       "collections": "Collections",
+      "uncategorized": "No category",
       "albums": "Albums",
       "all-albums": "All Albums",
       "pinned": "Pinned",
@@ -454,14 +456,16 @@
       "import-error": "Could not finish importing. Check file access and try again.",
       "import-cloud-failed": "Could not store {count, plural, one {# photo} other {# photos}} on Cloudflare R2.",
       "edit": {
-        "create": "New folder",
+        "create": "New category",
         "rename": "Rename photo",
+        "rename-category": "Rename category",
         "move": "Move photo",
-        "destination": "Destination folder",
+        "destination": "Destination category",
         "cancel": "Cancel",
         "invalid-name": "Enter a valid name without slashes.",
         "name-exists": "That name is already used in this folder.",
-        "missing-item": "This photo is no longer in the library."
+        "missing-item": "This photo or category is no longer available.",
+        "request-failed": "Could not save this category change. Please try again."
       }
     }
   },

@@ -15,6 +15,7 @@ export interface AssetItem {
   folder?: string
   relativePath: string
   libraryFolder?: string
+  databaseCategoryId?: string | null
   lastModified: number
   importedAt: number
   lastActivityAt?: number
@@ -185,6 +186,8 @@ async function loadLocalAsset(
   file: File,
   importedAt: number,
   sourcePath?: string,
+  id?: string,
+  databaseFolder?: string,
 ): Promise<AssetItem | null> {
   let url: string | undefined
   try {
@@ -194,10 +197,15 @@ async function loadLocalAsset(
       readAssetExif(file),
     ])
     const thumbUrl = await createThumbnailUrl(image, url)
-    const { folder, relativePath } = resolveFolder(file, sourcePath)
+    const resolved = resolveFolder(file, sourcePath)
+    const folder = id && databaseFolder ? databaseFolder : resolved.folder
+    const relativePath =
+      id && databaseFolder
+        ? `${databaseFolder}/${file.name}`
+        : resolved.relativePath
 
     return {
-      id: crypto.randomUUID(),
+      id: id ?? crypto.randomUUID(),
       name: file.name,
       url,
       thumbUrl,
@@ -208,6 +216,7 @@ async function loadLocalAsset(
       palette: extractPalette(image, 7),
       folder,
       relativePath,
+      libraryFolder: id && databaseFolder ? databaseFolder : undefined,
       lastModified: file.lastModified,
       importedAt,
       rating: 0,
@@ -226,6 +235,8 @@ export async function loadLocalAssets(
   files: File[],
   paths: ReadonlyMap<File, string> | undefined,
   onProgress: (processed: number, total: number, asset?: AssetItem) => void,
+  databaseIds?: ReadonlyMap<File, string>,
+  databaseFolder?: string,
 ) {
   // Equal import times preserve the batch order when sorting by newest first.
   const importedAt = Date.now()
@@ -237,7 +248,13 @@ export async function loadLocalAssets(
   async function worker() {
     while (next < photos.length) {
       const file = photos[next++]
-      const asset = await loadLocalAsset(file, importedAt, paths?.get(file))
+      const asset = await loadLocalAsset(
+        file,
+        importedAt,
+        paths?.get(file),
+        databaseIds?.get(file),
+        databaseFolder,
+      )
       if (!asset) failed.push(file.name)
       onProgress(++processed, photos.length, asset ?? undefined)
     }

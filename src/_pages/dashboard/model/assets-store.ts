@@ -35,10 +35,7 @@ export type AssetLayoutMode =
   | 'waterfall'
 export type LibraryScale = 'years' | 'months' | 'all'
 export type LibraryEditResult =
-  | 'invalid-name'
-  | 'name-exists'
-  | 'missing-item'
-  | null
+  'invalid-name' | 'name-exists' | 'missing-item' | 'request-failed' | null
 
 interface AssetsState {
   assets: AssetItem[]
@@ -62,6 +59,10 @@ interface AssetsState {
     incoming: AssetItem[],
     destination?: string,
     insertAt?: number,
+  ) => void
+  hydrateDatabaseAssets: (
+    databaseAssets: AssetItem[],
+    categoryNames: string[],
   ) => void
   createFolder: (parent: string, name: string) => LibraryEditResult
   renameAsset: (id: string, name: string) => LibraryEditResult
@@ -214,7 +215,7 @@ export const useAssetsStore = create<AssetsState>((set, get) => ({
   layout: 'tiles',
   zoom: 3,
   libraryScale: 'all',
-  libraryAspectGrid: true,
+  libraryAspectGrid: false,
   libraryFilterFavorites: false,
 
   addAssets: (incoming, destination = '', insertAt = 0) =>
@@ -237,6 +238,37 @@ export const useAssetsStore = create<AssetsState>((set, get) => ({
           ...new Set([
             ...state.folderPaths,
             ...imported.map(getAssetFolder).filter(Boolean),
+          ]),
+        ],
+      }
+    }),
+
+  hydrateDatabaseAssets: (databaseAssets, categoryNames) =>
+    set((state) => {
+      const databaseIds = new Set(databaseAssets.map((asset) => asset.id))
+      const existingById = new Map(
+        state.assets.map((asset) => [asset.id, asset]),
+      )
+      const assets = [
+        ...databaseAssets.map((asset) => {
+          const existing = existingById.get(asset.id)
+          return existing?.url.startsWith('blob:')
+            ? {
+                ...asset,
+                url: existing.url,
+                thumbUrl: existing.thumbUrl,
+                palette: existing.palette,
+              }
+            : asset
+        }),
+        ...state.assets.filter((asset) => !databaseIds.has(asset.id)),
+      ]
+      return {
+        assets,
+        folderPaths: [
+          ...new Set([
+            ...categoryNames,
+            ...assets.map(getAssetFolder).filter(Boolean),
           ]),
         ],
       }
