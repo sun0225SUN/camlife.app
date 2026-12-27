@@ -1040,6 +1040,7 @@ export function AssetsWorkspace() {
                       {visibleFolders.length > 0 ? (
                         layout === 'grid' ? (
                           <AlbumFolderTiles
+                            assets={assets}
                             folders={visibleFolders}
                             onOpen={openFolder}
                             onRename={(path) => {
@@ -1062,6 +1063,7 @@ export function AssetsWorkspace() {
                         ) : (
                           <div className={iconGridClass}>
                             <AlbumFolderTiles
+                              assets={assets}
                               folders={visibleFolders}
                               onOpen={openFolder}
                               onRename={(path) => {

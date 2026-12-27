@@ -11,11 +11,14 @@ import {
 import { formatFileSize } from '../model/asset-exif'
 import type { AssetItem } from '../model/asset-loader'
 import {
+  getAssetDate,
   getAssetFolder,
+  isInFolder,
   type LibraryFolder,
   parentFolder,
 } from '../model/photo-library'
 import { FolderButton } from './folder-button'
+import { PhotoFolder } from './photo-folder'
 
 const rowClass =
   'flex min-w-0 cursor-pointer items-center gap-2.5 rounded-md text-left text-sm outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring'
@@ -24,13 +27,24 @@ const selectedClass = 'bg-accent text-accent-foreground hover:bg-accent'
 
 type FolderProps = {
   folders: LibraryFolder[]
+  assets?: readonly AssetItem[]
   onOpen: (path: string) => void
   renamablePaths?: ReadonlySet<string>
   onRename?: (path: string) => void
 }
 
+function photosInFolder(assets: readonly AssetItem[], path: string) {
+  return assets
+    .filter((asset) => isInFolder(getAssetFolder(asset), path))
+    .sort(
+      (left, right) =>
+        getAssetDate(right).getTime() - getAssetDate(left).getTime(),
+    )
+}
+
 export function AlbumFolderTiles({
   folders,
+  assets = [],
   onOpen,
   renamablePaths,
   onRename,
@@ -43,18 +57,14 @@ export function AlbumFolderTiles({
           <FolderButton
             path={folder.path}
             onOpen={onOpen}
-            className='group focus-visible:ring-ring flex min-w-0 cursor-pointer flex-col items-center gap-1.5 rounded-lg px-1.5 py-3 text-center outline-none focus-visible:ring-2'
+            className='group focus-visible:ring-ring relative flex min-w-0 cursor-pointer flex-col items-center gap-1.5 rounded-lg px-1.5 py-3 text-center outline-none hover:z-10 focus-visible:ring-2'
             title={folder.name}
           >
             <span
               aria-hidden='true'
-              className='group-hover:bg-accent/75 grid size-(--photo-icon-size) max-w-full place-items-center rounded-lg'
+              className='grid w-(--photo-icon-size) max-w-full place-items-center'
             >
-              <span className='relative block h-[72%] w-[84%]'>
-                <span className='absolute inset-x-0 top-[13%] bottom-0 rounded-md bg-linear-to-b from-[#63c4ee] to-[#278bc2]' />
-                <span className='absolute top-0 left-0 h-[30%] w-[44%] rounded-t-md bg-linear-to-b from-[#63c4ee] to-[#278bc2]' />
-                <span className='absolute inset-x-0 top-[18%] bottom-0 rounded-md border-t-[2.5px] border-white bg-linear-to-b from-[#71cef5] to-[#46afe0] shadow-sm' />
-              </span>
+              <PhotoFolder photos={photosInFolder(assets, folder.path)} />
             </span>
             <span className='group-hover:bg-accent max-w-full truncate rounded-md px-1.5 py-0.5 text-sm font-medium'>
               {folder.name}

@@ -1,0 +1,33 @@
+.photo-folder {
+  container-type: inline-size;
+  perspective: 800px;
+  transform-style: preserve-3d;
+}
+
+.photo-folder-peek {
+  --peek-x: calc(var(--slot-x) * 1cqi);
+  --peek-y: calc(var(--slot-y) * 93 / 143 * 1cqi);
+  transform: translate(-50%, -50%) translateZ(1px) scale(0.9);
+}
+
+.group:hover .photo-folder-peek {
+  transform: translate(calc(-50% + var(--peek-x)), calc(-50% + var(--peek-y)))
+    translateZ(1px) rotate(var(--peek-rotate)) scale(1);
+}
+
+.group:hover:active .photo-folder-peek {
+  transform: translate(
+      calc(-50% + var(--peek-x) * 0.8),
+      calc(-50% + var(--peek-y) * 0.8)
+    )
+    translateZ(1px) rotate(calc(var(--peek-rotate) * 0.8)) scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photo-folder-peek,
+  .group:hover .photo-folder-peek,
+  .group:hover:active .photo-folder-peek {
+    transform: translate(-50%, -50%) translateZ(1px) scale(0.9);
+    transition: none;
+  }
+}
