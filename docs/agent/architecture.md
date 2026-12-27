@@ -4,7 +4,7 @@ This document describes the current repository. Follow [Feature-Sliced Design](h
 
 ## Repository and commands
 
-The root package is the Camlife Next.js application. Bun workspaces currently link one private package, `@camlife/lightbox`, from `packages/lightbox`; the package has no separate build step and does not import from `app/` or `src/`. Import it by package name, never by a relative path. The root `@/*` alias maps to `src/*`.
+The root package is the Camlife Next.js application. Bun workspaces link `@camlife/lightbox` and `@camlife/calendar-heatmap` from `packages/`; both packages export TypeScript source and have no separate build step. Import workspace packages by package name, never by relative path. The root `@/*` alias maps to `src/*`.
 
 Run commands from the repository root:
 
@@ -46,6 +46,8 @@ Imports flow from a layer to itself or a lower layer. Slices on the same layer d
 
 The locale layout in `app/[locale]/layout.tsx` owns route metadata and static locale parameters, then delegates document rendering and providers to `src/_app/ui/locale-layout.tsx`. Keep route files thin and place behavior in the owning slice.
 
+SEO metadata is localized by the locale layout and public route entries. `src/shared/seo.ts` defines canonical and language alternate URLs against `https://camlife.app`; `app/sitemap.ts` lists public English and Chinese routes, and `app/robots.ts` excludes API, authentication, and dashboard paths from crawling. Keep private route groups marked `noindex`.
+
 ## Authentication and account data
 
 Better Auth uses the Drizzle adapter with Postgres. Auth configuration and server helpers live in `src/shared/auth`; the schema lives in `src/shared/db/schema/auth.ts`, and ordered SQL migrations live in `drizzle/`.
@@ -55,6 +57,9 @@ Better Auth uses the Drizzle adapter with Postgres. Auth configuration and serve
 - `user_id` is a unique, system-assigned sequential identifier. It starts at `00001`, is left-padded to at least five digits, and can grow beyond five digits. PostgreSQL sequence allocation can leave gaps.
 - `camlife_id` is a separate, user-editable identifier. New accounts start with the same value as `user_id`; values are 3–32 ASCII letters, numbers, underscores, or hyphens and are unique without regard to case.
 - Profile settings are implemented in `src/_pages/dashboard/ui/account-settings.tsx` and `src/shared/auth/profile.ts`.
+- The dashboard overview lives at `/dashboard`, the photo workspace at `/dashboard/library`, and administrator user management at `/dashboard/users`. Dashboard navigation includes the shared command menu and the external Studio tool.
+- Dashboard loading states mirror each page's major content regions. The shared authentication fallback selects its content skeleton from the current dashboard pathname in `dashboard-loading-route.tsx`; route-level boundaries are in the Overview and Photos `loading.tsx` files, the Users `loading.tsx`, and the Settings page's `Suspense` fallback. When changing a dashboard page's layout, update its loading skeleton in the same change and keep its outer width, spacing, and responsive structure aligned with the page.
+- `@camlife/calendar-heatmap` provides the reusable contribution calendar used by the dashboard overview. Its input is a list of date and count pairs; dashboard activity currently counts photos imported in the active browser workspace.
 - Authentication mail is composed in `src/shared/auth/email.ts` and rendered by the React Email activation, password-reset, and welcome templates in `src/shared/mail/templates`. They use the Camlife wordmark under `public/brand`. Local HTML previews are written under `.local/mail` when no Resend API key is configured.
 - Email verification redirects administrators to the dashboard and standard users to the home page after a success animation. Verification loading uses the shared loading dots, and resend links preserve the active locale.
 
@@ -63,6 +68,8 @@ Keep the Drizzle schema and committed migrations in sync. Use `bun run db:genera
 ## Photos and storage
 
 Dashboard photo uploads use signed Cloudflare R2 uploads and persist photo records in Postgres. `GET /api/gallery/photos` returns public photo records through `src/_pages/gallery/api/public-photos.ts`. The lightbox is provided by `@camlife/lightbox`.
+
+The protected dashboard photo API hydrates the photo workspace from Postgres: administrators can review all stored photos and signed-in users see public photos. Photos do not currently track an owning user, so private photos are only visible to administrators. A photo may have no category or one nullable `category_id`; categories can be created and photos can be moved or unassigned. The migration seeds `精选` and assigns existing photos to it, while new uploads from the library root remain unclassified. `photo_tags` and `photo_tag_assignments` provide the many-to-many tag model for future tagging. The overview contribution heatmap uses capture dates and falls back to the latest year with photos when the current year has no activity.
 
 Do not add a development-only photo source that bypasses the upload and database path. Keep storage keys and URL validation in `src/shared/storage` and photo-specific behavior in the owning dashboard or gallery slice.
 
