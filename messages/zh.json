@@ -210,7 +210,8 @@
     "verify-again": "请登录以继续。如果邮箱尚未验证，我们会重新发送验证链接。",
     "verified": "邮箱验证成功",
     "verified-description": "你已使用 {email} 登录。",
-    "verified-redirecting": "正在带你进入 Camlife 工作台…",
+    "verified-redirecting": "即将进入 Camlife…",
+    "verification-loading": "正在验证邮箱…",
     "continue": "进入控制台"
   },
   "dashboard": {

@@ -4,11 +4,11 @@ import { Lightbox } from '@camlife/lightbox'
 import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
+import { LoadingDots } from '@/shared/ui/loading-dots'
 import { useImageDisplaySize } from '../model/display-size'
 import { type GalleryLayout, useGalleryLayout } from '../model/layout'
 import type { PublicPhoto } from '../model/photos'
 import { galleryPageSize, nextGalleryPageCount } from '../model/scroll-page'
-import { LoadingDot } from './loading-dot'
 import { FeedPhotoInfo, PhotoHoverOverlay } from './photo-info'
 
 export function GalleryView({
@@ -87,7 +87,7 @@ export function GalleryView({
   if (status === 'idle' || status === 'loading') {
     return (
       <div className='flex h-[60vh] w-full items-center justify-center'>
-        <LoadingDot />
+        <LoadingDots label={t('loading')} />
       </div>
     )
   }
@@ -103,7 +103,7 @@ export function GalleryView({
   if (isLayoutChanging && !showLayoutContent) {
     return (
       <div className='flex h-[60vh] w-full items-center justify-center'>
-        <LoadingDot />
+        <LoadingDots label={t('loading')} />
       </div>
     )
   }
@@ -149,7 +149,11 @@ export function GalleryView({
           />
         ))}
       </div>
-      {isFetching && hasNextPage ? <LoadingDot /> : null}
+      {isFetching && hasNextPage ? (
+        <div className='flex justify-center py-4'>
+          <LoadingDots label={t('loading')} />
+        </div>
+      ) : null}
       {!hasNextPage ? (
         <p className='mb-5 flex justify-center text-sm text-gray-500 dark:text-gray-400'>
           {tPhoto('all-photos-displayed', { count: photos.length })}

@@ -210,7 +210,8 @@
     "verify-again": "Sign in to continue. If your address still needs verification, we’ll send another link.",
     "verified": "Email verified",
     "verified-description": "You’re signed in as {email}.",
-    "verified-redirecting": "Taking you to your Camlife workspace…",
+    "verified-redirecting": "Taking you to Camlife…",
+    "verification-loading": "Verifying your email…",
     "continue": "Continue to dashboard"
   },
   "dashboard": {

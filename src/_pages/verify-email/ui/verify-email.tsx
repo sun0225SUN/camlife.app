@@ -1,5 +1,5 @@
 import { getTranslations } from 'next-intl/server'
-import { getSession } from '@/shared/auth/index.server'
+import { getSession, isAdmin } from '@/shared/auth/index.server'
 import { AuthFormCard, AuthSwitchLink } from '@/widgets/auth-shell'
 import { ResendVerification } from './resend-verification'
 import { VerifiedEmailSuccess } from './verified-email-success'
@@ -36,5 +36,10 @@ export async function VerifyEmail({
       </AuthFormCard>
     )
   }
-  return <VerifiedEmailSuccess email={session.user.email} />
+  return (
+    <VerifiedEmailSuccess
+      destination={isAdmin(session.user.role) ? '/dashboard' : '/'}
+      email={session.user.email}
+    />
+  )
 }

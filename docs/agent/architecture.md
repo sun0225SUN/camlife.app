@@ -8,8 +8,8 @@ The root package is the Camlife Next.js application. Bun workspaces currently li
 
 Run commands from the repository root:
 
-| Command | Purpose |
-| --- | --- |
+| Command                                      | Purpose                                               |
+| -------------------------------------------- | ----------------------------------------------------- |
 | `bun install`                                | Install the app and workspace package from `bun.lock` |
 | `bun run dev`                                | Start the Next.js development server                  |
 | `bun run build`                              | Build the production app                              |
@@ -29,8 +29,8 @@ The tRPC client and root router live in `src/_app/trpc`; feature procedures live
 
 Layers, from highest to lowest:
 
-| Layer | Path | Responsibility |
-| --- | --- | --- |
+| Layer    | Path                   | Responsibility                                                              |
+| -------- | ---------------------- | --------------------------------------------------------------------------- |
 | Routes   | `app/`                 | App Router pages, layouts, loading and error boundaries, and route handlers |
 | Proxy    | `proxy.ts`             | Locale-aware request routing                                                |
 | App      | `src/_app`             | Providers, global styles, app-wide routing and tRPC setup                   |
@@ -56,7 +56,7 @@ Better Auth uses the Drizzle adapter with Postgres. Auth configuration and serve
 - `camlife_id` is a separate, user-editable identifier. New accounts start with the same value as `user_id`; values are 3–32 ASCII letters, numbers, underscores, or hyphens and are unique without regard to case.
 - Profile settings are implemented in `src/_pages/dashboard/ui/account-settings.tsx` and `src/shared/auth/profile.ts`.
 - Authentication mail is composed in `src/shared/auth/email.ts` and rendered by the React Email activation, password-reset, and welcome templates in `src/shared/mail/templates`. They use the Camlife wordmark under `public/brand`. Local HTML previews are written under `.local/mail` when no Resend API key is configured.
-- Email verification and the other sign-in methods continue to the dashboard. The verification result page confirms success, offers an immediate continue action, and redirects automatically; resend links preserve the active locale.
+- Email verification redirects administrators to the dashboard and standard users to the home page after a success animation. Verification loading uses the shared loading dots, and resend links preserve the active locale.
 
 Keep the Drizzle schema and committed migrations in sync. Use `bun run db:generate` for schema changes and apply migrations with `bun run db:migrate`; do not edit generated snapshots by hand.
 

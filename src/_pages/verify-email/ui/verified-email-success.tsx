@@ -2,19 +2,64 @@
 
 import { CircleCheck } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useRouter } from '@/shared/i18n/navigation'
-import { Button } from '@/shared/ui/button'
+import { LoadingDots } from '@/shared/ui/loading-dots'
 import { AuthFormCard } from '@/widgets/auth-shell'
 
-export function VerifiedEmailSuccess({ email }: { email: string }) {
+export function VerifiedEmailSuccess({
+  destination,
+  email,
+}: {
+  destination: '/' | '/dashboard'
+  email: string
+}) {
   const t = useTranslations('auth')
   const router = useRouter()
+  const didCelebrate = useRef(false)
 
   useEffect(() => {
-    const timer = window.setTimeout(() => router.replace('/dashboard'), 1800)
-    return () => window.clearTimeout(timer)
-  }, [router])
+    if (didCelebrate.current) return
+    didCelebrate.current = true
+    let active = true
+
+    async function celebrateAndContinue() {
+      try {
+        const { default: confetti } = await import('canvas-confetti')
+        await Promise.all([
+          confetti({
+            angle: 60,
+            colors: ['#17191c', '#e6b94a', '#a6c8ff', '#f4f4f5'],
+            disableForReducedMotion: true,
+            origin: { x: 0.18, y: 0.58 },
+            particleCount: 65,
+            spread: 72,
+            startVelocity: 48,
+            ticks: 165,
+          }),
+          confetti({
+            angle: 120,
+            colors: ['#17191c', '#e6b94a', '#a6c8ff', '#f4f4f5'],
+            disableForReducedMotion: true,
+            origin: { x: 0.82, y: 0.58 },
+            particleCount: 65,
+            spread: 72,
+            startVelocity: 48,
+            ticks: 165,
+          }),
+        ])
+      } catch {
+        // Continue to the destination if the animation cannot be loaded.
+      }
+
+      if (active) router.replace(destination)
+    }
+
+    void celebrateAndContinue()
+    return () => {
+      active = false
+    }
+  }, [destination, router])
 
   return (
     <AuthFormCard
@@ -30,17 +75,11 @@ export function VerifiedEmailSuccess({ email }: { email: string }) {
         </span>
       }
     >
-      <div className='flex flex-col gap-3 px-6 pt-5 pb-6'>
-        <p role='status' className='text-muted-foreground text-center text-sm'>
+      <div className='flex flex-col items-center gap-4 px-6 pt-5 pb-6'>
+        <p className='text-muted-foreground text-center text-sm'>
           {t('verified-redirecting')}
         </p>
-        <Button
-          type='button'
-          size='lg'
-          onClick={() => router.replace('/dashboard')}
-        >
-          {t('continue')}
-        </Button>
+        <LoadingDots label={t('verified-redirecting')} />
       </div>
     </AuthFormCard>
   )
