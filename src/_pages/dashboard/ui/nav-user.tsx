@@ -9,13 +9,17 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/shared/ui/avatar'
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/shared/ui/dropdown-menu'
 import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from '@/shared/ui/sidebar'
 import { NavLabel } from './nav-label'
 
@@ -42,6 +46,7 @@ function getUserInitials(name: string, email: string) {
 export function NavUser({ user }: { user: DashboardUser }) {
   const tAuth = useTranslations('auth')
   const router = useRouter()
+  const { isMobile } = useSidebar()
   const [signingOut, setSigningOut] = useState(false)
   const initials = getUserInitials(user.name, user.email)
 
@@ -65,16 +70,16 @@ export function NavUser({ user }: { user: DashboardUser }) {
           <DropdownMenuTrigger
             render={
               <SidebarMenuButton
-                className='hover:bg-sidebar-accent aria-expanded:bg-sidebar-accent h-auto gap-2 rounded-xl px-2 py-1.5 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:rounded-full group-data-[collapsible=icon]:p-0!'
+                className='hover:bg-sidebar-accent data-popup-open:bg-sidebar-accent data-popup-open:text-sidebar-accent-foreground h-auto gap-2 rounded-lg px-2 py-1.5 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:rounded-full group-data-[collapsible=icon]:p-0!'
                 size='lg'
               />
             }
           >
-            <Avatar className='size-8'>
+            <Avatar className='size-8 rounded-lg'>
               {user.image ? (
                 <AvatarImage alt={user.name} src={user.image} />
               ) : null}
-              <AvatarFallback>{initials}</AvatarFallback>
+              <AvatarFallback className='rounded-lg'>{initials}</AvatarFallback>
             </Avatar>
             <NavLabel className='flex min-w-0 flex-1 items-center gap-2'>
               <span className='grid min-w-0 flex-1 text-left leading-tight'>
@@ -89,15 +94,36 @@ export function NavUser({ user }: { user: DashboardUser }) {
             </NavLabel>
           </DropdownMenuTrigger>
           <DropdownMenuContent
-            align='start'
+            align='end'
             className='min-w-56 rounded-lg'
-            side='top'
-            sideOffset={8}
+            side={isMobile ? 'bottom' : 'right'}
+            sideOffset={4}
           >
-            <DropdownMenuItem disabled={signingOut} onClick={handleSignOut}>
-              <LogOut />
-              {tAuth('sign-out')}
-            </DropdownMenuItem>
+            <DropdownMenuGroup>
+              <DropdownMenuLabel className='p-0 font-normal'>
+                <div className='flex items-center gap-2 px-1 py-1.5 text-left text-sm'>
+                  <Avatar className='size-8 rounded-lg'>
+                    {user.image ? (
+                      <AvatarImage alt={user.name} src={user.image} />
+                    ) : null}
+                    <AvatarFallback className='rounded-lg'>
+                      {initials}
+                    </AvatarFallback>
+                  </Avatar>
+                  <span className='grid min-w-0 flex-1 text-left text-sm leading-tight'>
+                    <span className='truncate font-medium'>{user.name}</span>
+                    <span className='text-muted-foreground truncate text-xs'>
+                      {user.email}
+                    </span>
+                  </span>
+                </div>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem disabled={signingOut} onClick={handleSignOut}>
+                <LogOut />
+                {tAuth('sign-out')}
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
       </SidebarMenuItem>
