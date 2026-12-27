@@ -31,12 +31,14 @@ function AuthFields({
   children,
   leading,
   submitLabel,
+  isNavigating = false,
   showLastUsed = false,
   lastUsedLabel,
 }: {
   children: ReactNode
   leading?: ReactNode
   submitLabel: string
+  isNavigating?: boolean
   showLastUsed?: boolean
   lastUsedLabel?: string
 }) {
@@ -59,28 +61,31 @@ function AuthFields({
       {leading}
       {children}
       <form.Subscribe selector={(state) => state.isSubmitting}>
-        {(isSubmitting) => (
-          <div className='relative'>
-            {showLastUsed && lastUsedLabel ? (
-              <LastUsedBadge label={lastUsedLabel} />
-            ) : null}
-            <Button
-              className='h-9 w-full cursor-pointer rounded-lg text-sm font-medium'
-              aria-label={submitLabel}
-              disabled={isSubmitting}
-              type='submit'
-            >
-              {isSubmitting ? (
-                <Spinner />
-              ) : (
-                <>
-                  {submitLabel}
-                  <ChevronRight aria-hidden='true' data-icon='inline-end' />
-                </>
-              )}
-            </Button>
-          </div>
-        )}
+        {(isSubmitting) => {
+          const isLoading = isSubmitting || isNavigating
+          return (
+            <div className='relative'>
+              {showLastUsed && lastUsedLabel ? (
+                <LastUsedBadge label={lastUsedLabel} />
+              ) : null}
+              <Button
+                className='h-9 w-full cursor-pointer rounded-lg text-sm font-medium'
+                aria-label={submitLabel}
+                disabled={isLoading}
+                type='submit'
+              >
+                {isLoading ? (
+                  <Spinner />
+                ) : (
+                  <>
+                    {submitLabel}
+                    <ChevronRight aria-hidden='true' data-icon='inline-end' />
+                  </>
+                )}
+              </Button>
+            </div>
+          )
+        }}
       </form.Subscribe>
     </form>
   )
@@ -91,6 +96,7 @@ function AuthForm({
   onBack,
   mode,
   providers,
+  isNavigating,
   children,
   error,
   onError,
@@ -99,6 +105,7 @@ function AuthForm({
   onBack: () => void
   mode: AuthMode
   providers: SocialProviderName[]
+  isNavigating: boolean
   children: ReactNode
   error: string | null | undefined
   onError: (message: string | null) => void
@@ -141,6 +148,7 @@ function AuthForm({
           </>
         }
         showLastUsed={isSignIn && lastUsed === 'email'}
+        isNavigating={isNavigating}
         submitLabel={submitLabel}
       >
         {children}
@@ -178,6 +186,7 @@ export function useAuthForm<T extends { email: string; password: string }>({
   const router = useRouter()
   const { onSuccess } = useAuthNavigation()
   const [pendingEmail, setPendingEmail] = useState<string>()
+  const [isNavigating, setIsNavigating] = useState(false)
   const t = useTranslations('auth')
   // Only the initial render may display a callback error from the URL.
   const [error, setError] = useState<string | null>()
@@ -216,6 +225,7 @@ export function useAuthForm<T extends { email: string; password: string }>({
         return
       }
       setError(null)
+      setIsNavigating(true)
       onSuccess?.()
       router.push('/dashboard')
       router.refresh()
@@ -228,6 +238,7 @@ export function useAuthForm<T extends { email: string; password: string }>({
       error,
       onError: setError,
       pendingEmail,
+      isNavigating,
       onBack: () => setPendingEmail(undefined),
     },
   }
