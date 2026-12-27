@@ -1,15 +1,13 @@
 export type GalleryCatalog =
-  | 'essential'
-  | 'recent'
-  | 'shuffle'
-  | 'nearby'
-  | 'faraway'
+  'essential' | 'recent' | 'shuffle' | 'nearby' | 'faraway'
 
 export interface PublicPhoto {
   id: string
   title: string
   description?: string
   url: string
+  compressedUrl?: string
+  blurDataUrl?: string
   width: number
   height: number
   rating?: number

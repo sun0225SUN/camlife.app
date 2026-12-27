@@ -5,6 +5,16 @@ import './src/env'
 const withNextIntl = createNextIntlPlugin('./src/shared/i18n/request.ts')
 
 const nextConfig: NextConfig = {
+  images: {
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: 'assets.camlife.app',
+        pathname: '/**',
+        search: '',
+      },
+    ],
+  },
   cacheComponents: true,
   transpilePackages: ['@camlife/calendar-heatmap', '@camlife/lightbox'],
   partialPrefetching: true,

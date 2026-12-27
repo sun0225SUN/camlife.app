@@ -1,6 +1,7 @@
 'use client'
 
 import { Lightbox } from '@camlife/lightbox'
+import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
@@ -10,6 +11,12 @@ import { type GalleryLayout, useGalleryLayout } from '../model/layout'
 import type { PublicPhoto } from '../model/photos'
 import { galleryPageSize, nextGalleryPageCount } from '../model/scroll-page'
 import { FeedPhotoInfo, PhotoHoverOverlay } from './photo-info'
+
+const gridSizes =
+  '(min-width: 1536px) 14vw, (min-width: 1280px) 16vw, (min-width: 1024px) 22vw, (min-width: 768px) 30vw, (min-width: 640px) 46vw, 100vw'
+const waterfallSizes = '(min-width: 1024px) 22vw, (min-width: 768px) 30vw, 46vw'
+const feedSizes =
+  '(min-width: 1280px) calc(100vw - 384px), (min-width: 768px) calc(100vw - 96px), 100vw'
 
 export function GalleryView({
   photos,
@@ -138,6 +145,7 @@ export function GalleryView({
       >
         {visiblePhotos.map((photo, index) => (
           <PhotoTile
+            eager={index === 0}
             key={photo.id}
             layout={layout}
             onOpen={() => setOpenIndex(index)}
@@ -191,12 +199,14 @@ function PhotoTile({
   photo,
   layout,
   tempRating,
+  eager,
   onRatingChange,
   onOpen,
 }: {
   photo: PublicPhoto
   layout: GalleryLayout
   tempRating?: number
+  eager: boolean
   onRatingChange: (rating: number) => void
   onOpen: () => void
 }) {
@@ -204,6 +214,7 @@ function PhotoTile({
   if (layout === 'feed') {
     return (
       <FeedTile
+        eager={eager}
         isPortrait={isPortrait}
         onOpen={onOpen}
         onRatingChange={onRatingChange}
@@ -224,7 +235,9 @@ function PhotoTile({
           <PhotoImage
             alt={photo.title}
             className='h-auto w-full object-cover transition-transform duration-300 group-hover:scale-105'
-            src={photo.url}
+            eager={eager}
+            photo={photo}
+            sizes={waterfallSizes}
           />
           <PhotoHoverOverlay
             description={photo.description}
@@ -245,8 +258,11 @@ function PhotoTile({
       >
         <PhotoImage
           alt={photo.title}
-          className='absolute inset-0 size-full object-cover transition-all duration-300 ease-out group-hover:scale-105'
-          src={photo.url}
+          className='object-cover transition-all duration-300 ease-out group-hover:scale-105'
+          eager={eager}
+          fill
+          photo={photo}
+          sizes={gridSizes}
         />
         <PhotoHoverOverlay
           description={photo.description}
@@ -262,12 +278,14 @@ function FeedTile({
   photo,
   isPortrait,
   tempRating,
+  eager,
   onRatingChange,
   onOpen,
 }: {
   photo: PublicPhoto
   isPortrait: boolean
   tempRating?: number
+  eager: boolean
   onRatingChange: (rating: number) => void
   onOpen: () => void
 }) {
@@ -286,8 +304,11 @@ function FeedTile({
       >
         <PhotoImage
           alt={photo.title}
-          className='absolute inset-0 size-full rounded-lg object-cover shadow-2xl'
-          src={photo.url}
+          className='rounded-lg object-cover shadow-2xl'
+          eager={eager}
+          fill
+          photo={photo}
+          sizes={feedSizes}
         />
         <PhotoHoverOverlay
           description={photo.description}
@@ -305,16 +326,33 @@ function FeedTile({
 }
 
 function PhotoImage({
-  src,
+  photo,
   alt,
   className,
+  sizes,
+  fill = false,
+  eager = false,
 }: {
-  src: string
+  photo: PublicPhoto
   alt: string
   className: string
+  sizes: string
+  fill?: boolean
+  eager?: boolean
 }) {
-  return (
-    // biome-ignore lint/performance/noImgElement: published photo URLs are external
-    <img alt={alt} className={className} draggable={false} src={src} />
-  )
+  const src = photo.compressedUrl ?? photo.url
+  const blurDataURL = photo.blurDataUrl
+  const shared = {
+    alt,
+    className,
+    draggable: false as const,
+    fetchPriority: eager ? ('high' as const) : undefined,
+    loading: eager ? ('eager' as const) : ('lazy' as const),
+    placeholder: blurDataURL ? ('blur' as const) : ('empty' as const),
+    blurDataURL,
+    sizes,
+    src,
+  }
+  if (fill) return <Image {...shared} fill />
+  return <Image {...shared} height={photo.height} width={photo.width} />
 }

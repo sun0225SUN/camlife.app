@@ -67,7 +67,7 @@ Keep the Drizzle schema and committed migrations in sync. Use `bun run db:genera
 
 ## Photos and storage
 
-Dashboard photo uploads use signed Cloudflare R2 uploads and persist photo records in Postgres. `GET /api/gallery/photos` returns public photo records through `src/_pages/gallery/api/public-photos.ts`. The lightbox is provided by `@camlife/lightbox`.
+Dashboard photo uploads use signed Cloudflare R2 uploads and persist photo records in Postgres. `GET /api/gallery/photos` returns public photo records through `src/_pages/gallery/api/public-photos.ts`. Gallery tiles use `next/image`: the stored blur data URL is the placeholder, and the compressed object is the image source. The lightbox, provided by `@camlife/lightbox`, opens the original object URL.
 
 The protected dashboard photo API hydrates the photo workspace from Postgres: administrators can review all stored photos and signed-in users see public photos. Photos do not currently track an owning user, so private photos are only visible to administrators. A photo may have no category or one nullable `category_id`; categories can be created and photos can be moved or unassigned. The migration seeds `精选` and assigns existing photos to it, while new uploads from the library root remain unclassified. `photo_tags` and `photo_tag_assignments` provide the many-to-many tag model for future tagging. The overview contribution heatmap uses capture dates and falls back to the latest year with photos when the current year has no activity.
 

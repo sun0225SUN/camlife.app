@@ -5,6 +5,8 @@ export interface StoredPhoto {
   title: string
   description: string
   url: string
+  compressedUrl: string | null
+  blurDataUrl: string
   width: number | null
   height: number | null
   rating: number
@@ -50,6 +52,8 @@ export function publicPhotoFromRecord(row: StoredPhoto): PublicPhoto {
     title: row.title,
     description: text(row.description),
     url: row.url,
+    compressedUrl: text(row.compressedUrl),
+    blurDataUrl: text(row.blurDataUrl),
     width: row.width && row.width > 0 ? row.width : 3,
     height: row.height && row.height > 0 ? row.height : 2,
     rating: row.rating,

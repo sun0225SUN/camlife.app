@@ -9,6 +9,8 @@ interface PhotoRow {
   title: string
   description: string
   url: string
+  compressed_url: string | null
+  blur_data_url: string | null
   width: number | null
   height: number | null
   rating: number
@@ -41,6 +43,8 @@ function storedPhoto(row: PhotoRow): StoredPhoto {
     title: row.title,
     description: row.description,
     url: row.url,
+    compressedUrl: row.compressed_url,
+    blurDataUrl: row.blur_data_url ?? '',
     width: row.width,
     height: row.height,
     rating: row.rating,
