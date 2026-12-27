@@ -22,6 +22,13 @@
       "when": 1798340249054,
       "tag": "0002_create_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798356982808,
+      "tag": "0003_photo_categories_and_tags",
+      "breakpoints": true
     }
   ]
 }
