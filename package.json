@@ -50,6 +50,7 @@
     "postgres": "^4.4.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "react-email": "6.11.23",
     "react-map-gl": "^8.2.0",
     "resend": "^6.51.2",
     "server-only": "^0.0.1",

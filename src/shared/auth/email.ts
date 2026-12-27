@@ -3,7 +3,8 @@ import { prefixPathname } from '@/shared/i18n/pathname'
 import {
   type MailMessage,
   mailConfigured,
-  renderActionEmail,
+  renderActivationEmail,
+  renderPasswordResetEmail,
   renderWelcomeEmail,
   resolveMailLocale,
   sendMail,
@@ -55,7 +56,10 @@ type Mail =
 
 export { mailConfigured }
 
-export function authEmail(mail: Mail, request?: Request): MailMessage {
+export async function authEmail(
+  mail: Mail,
+  request?: Request,
+): Promise<MailMessage> {
   const locale = resolveMailLocale(request)
   const origin = new URL(env.BETTER_AUTH_URL).origin
 
@@ -64,7 +68,8 @@ export function authEmail(mail: Mail, request?: Request): MailMessage {
     return renderWelcomeEmail({
       locale,
       name: mail.name,
-      dashboardUrl: dashboardUrl.href,
+      url: dashboardUrl.href,
+      brandLogoUrl: new URL('/brand/camlife-email-logo.png', origin).href,
     })
   }
 
@@ -79,12 +84,21 @@ export function authEmail(mail: Mail, request?: Request): MailMessage {
     url.searchParams.set('callbackURL', prefixPathname(path, locale))
   }
 
-  return renderActionEmail({
+  const templateProps = {
     locale,
     subject,
     body,
     actionLabel,
-    actionUrl: url.href,
+    url: url.href,
+    brandLogoUrl: new URL('/brand/camlife-email-logo.png', origin).href,
+  }
+
+  if (mail.type === 'reset') {
+    return renderPasswordResetEmail(templateProps)
+  }
+
+  return renderActivationEmail({
+    ...templateProps,
     showRawUrl: !existing,
     secondaryLink: existing
       ? {
@@ -98,7 +112,7 @@ export function authEmail(mail: Mail, request?: Request): MailMessage {
 export async function sendAuthEmail(to: string, mail: Mail, request?: Request) {
   await sendMail({
     to,
-    message: authEmail(mail, request),
+    message: await authEmail(mail, request),
     previewTag: mail.type,
   })
 }

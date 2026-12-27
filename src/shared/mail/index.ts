@@ -1,7 +1,7 @@
 export { escapeHtml, type MailLocale, resolveMailLocale } from './locale'
 export { type MailMessage, mailConfigured, sendMail } from './send'
 export {
-  renderActionEmail,
-  renderEmailLayout,
+  renderActivationEmail,
+  renderPasswordResetEmail,
   renderWelcomeEmail,
 } from './templates'

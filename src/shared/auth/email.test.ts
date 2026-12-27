@@ -16,11 +16,11 @@ vi.mock('@/env', () => ({
   },
 }))
 
-it('keeps the verification token and replaces untrusted callbacks with the localized result page', () => {
+it('keeps the verification token and replaces untrusted callbacks with the localized result page', async () => {
   const request = new Request('https://starter.example', {
     headers: { referer: 'https://starter.example/zh/sign-up' },
   })
-  const message = authEmail(
+  const message = await authEmail(
     {
       type: 'verify',
       url: 'https://starter.example/api/auth/verify-email?token=abc&callbackURL=https://other.example',
@@ -35,8 +35,8 @@ it('keeps the verification token and replaces untrusted callbacks with the local
   expect(message.html).not.toContain('other.example')
 })
 
-it('uses the configured origin for existing account notices', () => {
-  const message = authEmail(
+it('uses the configured origin for existing account notices', async () => {
+  const message = await authEmail(
     { type: 'existing' },
     new Request('https://other.example', {
       headers: { cookie: 'NEXT_LOCALE=zh' },
@@ -68,14 +68,14 @@ it('delivers HTML and text through Resend and reports rejected messages', async 
   )
 })
 
-it('renders localized welcome emails and escapes user names in HTML', () => {
-  const en = authEmail({ type: 'welcome', name: 'Alice <Admin>' })
+it('renders localized welcome emails and escapes user names in HTML', async () => {
+  const en = await authEmail({ type: 'welcome', name: 'Alice <Admin>' })
   expect(en.subject).toBe('Welcome to Camlife')
   expect(en.html).toContain('Hi Alice &lt;Admin&gt;,')
   expect(en.html).not.toContain('<Admin>')
   expect(en.text).toContain('https://starter.example/dashboard')
 
-  const zh = authEmail(
+  const zh = await authEmail(
     { type: 'welcome', name: '小明' },
     new Request('https://starter.example', {
       headers: { cookie: 'NEXT_LOCALE=zh' },
