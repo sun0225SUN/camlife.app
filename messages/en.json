@@ -1,8 +1,8 @@
 {
   "site": {
     "name": "Camlife",
-    "title": "Camlife",
-    "description": "Camlife supports English and Chinese, light and dark themes, and a command palette."
+    "title": "Camlife — A home for your photography",
+    "description": "A home for your photography. Explore curated photo collections, organize your image library, and enjoy every frame with Camlife."
   },
   "commandMenu": {
     "placeholder": "Search commands…",

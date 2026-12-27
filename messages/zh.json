@@ -1,8 +1,8 @@
 {
   "site": {
     "name": "Camlife",
-    "title": "Camlife",
-    "description": "Camlife 支持中英文、浅色和深色主题，以及命令面板。"
+    "title": "Camlife — 为摄影而生的空间",
+    "description": "为摄影而生的空间。浏览精选摄影作品、整理个人图库，在 Camlife 重新发现每一帧的美好。"
   },
   "commandMenu": {
     "placeholder": "搜索命令…",
