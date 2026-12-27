@@ -1,181 +1,301 @@
-import { useMemo } from 'react'
+'use client'
+
+import {
+  type CSSProperties,
+  isValidElement,
+  type ReactElement,
+  useMemo,
+} from 'react'
+import { buildCalendar, monthColumns } from './calendar'
 import './calendar-heatmap.css'
+import { themeStyle } from './theme'
+import type { Activity, CalendarHeatmapProps, DayIndex, DayName } from './types'
 
-export type CalendarContribution = {
-  date: string
-  count: number
+const EMPTY_DATA: Activity[] = []
+
+const DAY_NAMES = [
+  'sun',
+  'mon',
+  'tue',
+  'wed',
+  'thu',
+  'fri',
+  'sat',
+] as const satisfies readonly DayName[]
+
+const DEFAULT_WEEKDAYS = new Set<DayName>(['mon', 'wed', 'fri'])
+
+function weekdayVisibility(show: CalendarHeatmapProps['showWeekdayLabels']) {
+  if (show === false) return undefined
+  if (Array.isArray(show)) return new Set(show)
+  return DEFAULT_WEEKDAYS
 }
 
-export type CalendarHeatmapProps = {
-  contributions: readonly CalendarContribution[]
-  year: number
-  label: string
-  locale?: string
+function legendText(locale: string) {
+  if (locale.toLowerCase().startsWith('zh'))
+    return { less: '较少', more: '较多' }
+  return { less: 'Less', more: 'More' }
 }
 
-type CalendarDay = {
-  date: Date
-  count: number
-  inYear: boolean
-}
-
-const DAY_MS = 24 * 60 * 60 * 1000
-
-function dateKey(date: Date) {
-  return date.toISOString().slice(0, 10)
-}
-
-function buildCalendar(
-  contributions: readonly CalendarContribution[],
-  year: number,
-) {
-  const counts = new Map<string, number>()
-  for (const contribution of contributions) {
-    if (!Number.isFinite(contribution.count) || contribution.count <= 0)
-      continue
-    const date = new Date(`${contribution.date}T00:00:00.000Z`)
-    if (!Number.isNaN(date.getTime()) && date.getUTCFullYear() === year) {
-      const key = dateKey(date)
-      counts.set(key, (counts.get(key) ?? 0) + contribution.count)
-    }
-  }
-
-  const first = new Date(Date.UTC(year, 0, 1))
-  const start = new Date(Date.UTC(year, 0, 1 - first.getUTCDay()))
-  const last = new Date(Date.UTC(year, 11, 31))
-  const end = new Date(Date.UTC(year, 11, 31 + (6 - last.getUTCDay())))
-  const weeks: CalendarDay[][] = []
-
-  for (
-    let cursor = start;
-    cursor <= end;
-    cursor = new Date(cursor.getTime() + 7 * DAY_MS)
-  ) {
-    weeks.push(
-      Array.from({ length: 7 }, (_, weekday) => {
-        const date = new Date(cursor.getTime() + weekday * DAY_MS)
-        return {
-          date,
-          count: counts.get(dateKey(date)) ?? 0,
-          inYear: date.getUTCFullYear() === year,
-        }
-      }),
-    )
-  }
-
-  return weeks
+function formatTotal(template: string, count: string, year: string) {
+  return template.replaceAll('{{count}}', count).replaceAll('{{year}}', year)
 }
 
 export function CalendarHeatmap({
-  contributions,
+  data = [],
   year,
-  label,
+  blockSize,
+  blockMargin,
+  blockRadius,
+  fontSize,
+  weekStart = 0,
+  labels,
   locale = 'en',
+  theme,
+  colorScheme,
+  minLevel = 0,
+  maxLevel = 4,
+  loading = false,
+  showWeekdayLabels,
+  showMonthLabels = true,
+  showColorLegend = true,
+  showTotalCount = false,
+  label,
+  className,
+  style,
+  tooltips,
+  renderBlock,
 }: CalendarHeatmapProps) {
+  const source = loading ? EMPTY_DATA : data
   const weeks = useMemo(
-    () => buildCalendar(contributions, year),
-    [contributions, year],
+    () =>
+      buildCalendar({
+        data: source,
+        year,
+        weekStart,
+        minLevel,
+        maxLevel,
+      }),
+    [source, year, weekStart, minLevel, maxLevel],
   )
-  const monthFormatter = useMemo(
-    () => new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }),
-    [locale],
-  )
+  const months = useMemo(() => monthColumns(weeks), [weeks])
+  const monthLabels = useMemo(() => {
+    if (labels?.months && labels.months.length >= 12) return labels.months
+    const formatter = new Intl.DateTimeFormat(locale, {
+      month: 'short',
+      timeZone: 'UTC',
+    })
+    return Array.from({ length: 12 }, (_, month) =>
+      formatter.format(new Date(Date.UTC(2024, month, 1))),
+    )
+  }, [labels?.months, locale])
+  const weekdayLabels = useMemo(() => {
+    if (labels?.weekdays && labels.weekdays.length >= 7) return labels.weekdays
+    const formatter = new Intl.DateTimeFormat(locale, {
+      timeZone: 'UTC',
+      weekday: 'narrow',
+    })
+    return Array.from({ length: 7 }, (_, day) =>
+      formatter.format(new Date(Date.UTC(2023, 0, 1 + day))),
+    )
+  }, [labels?.weekdays, locale])
   const dateFormatter = useMemo(
     () =>
-      new Intl.DateTimeFormat(locale, { dateStyle: 'full', timeZone: 'UTC' }),
+      new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }),
     [locale],
   )
   const numberFormatter = useMemo(() => new Intl.NumberFormat(locale), [locale])
-  const weekdayFormatter = useMemo(
-    () =>
-      new Intl.DateTimeFormat(locale, { timeZone: 'UTC', weekday: 'narrow' }),
-    [locale],
+  const visibleWeekdays = weekdayVisibility(showWeekdayLabels)
+  const orderedDays = Array.from(
+    { length: 7 },
+    (_, index) => ((weekStart + index) % 7) as DayIndex,
   )
-  const maxCount = Math.max(0, ...weeks.flat().map((day) => day.count))
-  const months = weeks.flatMap((week, index) => {
-    const firstOfMonth = week.find(
-      ({ date }) => date.getUTCDate() === 1 && date.getUTCFullYear() === year,
+  const legend = { ...legendText(locale), ...labels?.legend }
+  const levels = Array.from(
+    { length: Math.max(0, maxLevel - minLevel + 1) },
+    (_, index) => minLevel + index,
+  )
+  const total = weeks
+    .flat()
+    .reduce(
+      (sum, cell) => sum + (cell.inRange ? Math.max(0, cell.count) : 0),
+      0,
     )
-    return firstOfMonth
-      ? [{ label: monthFormatter.format(firstOfMonth.date), column: index + 2 }]
-      : []
-  })
-  const weekdays = [1, 3, 5].map((day) =>
-    weekdayFormatter.format(new Date(Date.UTC(2023, 0, day + 1))),
-  )
-  const weekdayLabels = new Map([
-    [1, weekdays[0]],
-    [3, weekdays[1]],
-    [5, weekdays[2]],
-  ])
+  const totalYear =
+    year ?? Number(weeks[0]?.find((cell) => cell.inRange)?.date.slice(0, 4))
+  const variables = {
+    ...themeStyle(theme, colorScheme, minLevel, maxLevel),
+    ...(blockSize !== undefined
+      ? { '--calendar-cell-size': `${blockSize}px` }
+      : {}),
+    ...(blockMargin !== undefined
+      ? { '--calendar-block-margin': `${blockMargin}px` }
+      : {}),
+    ...(blockRadius !== undefined
+      ? { '--calendar-block-radius': `${blockRadius}px` }
+      : {}),
+    ...(fontSize !== undefined
+      ? { '--calendar-font-size': `${fontSize}px` }
+      : {}),
+    ...style,
+  } as CSSProperties
 
   return (
-    <div aria-label={label} className='calendar-heatmap' role='img'>
-      <div
-        aria-hidden='true'
-        className='calendar-heatmap__months'
-        style={{
-          gridTemplateColumns: `repeat(${weeks.length}, var(--calendar-cell-size))`,
-        }}
-      >
-        {months.map((month) => (
-          <span
-            className='calendar-heatmap__month'
-            key={`${month.column}-${month.label}`}
-            style={{ gridColumnStart: month.column - 1 }}
+    <section
+      aria-busy={loading || undefined}
+      aria-label={label}
+      className={['calendar-heatmap', className].filter(Boolean).join(' ')}
+      data-color-scheme={colorScheme}
+      data-loading={loading || undefined}
+      data-theme={theme ? '' : undefined}
+    >
+      <div className='calendar-heatmap__layout' style={variables}>
+        {showMonthLabels ? (
+          <div
+            aria-hidden='true'
+            className='calendar-heatmap__months'
+            data-with-weekdays={visibleWeekdays ? '' : undefined}
+            style={{
+              gridTemplateColumns: `repeat(${weeks.length}, var(--calendar-cell-size))`,
+            }}
           >
-            {month.label}
-          </span>
-        ))}
-      </div>
+            {months.map((month) => (
+              <span
+                className='calendar-heatmap__month'
+                key={`${month.column}-${month.month}`}
+                style={{ gridColumnStart: month.column + 1 }}
+              >
+                {monthLabels[month.month]}
+              </span>
+            ))}
+          </div>
+        ) : null}
 
-      <div className='calendar-heatmap__body'>
-        <div aria-hidden='true' className='calendar-heatmap__weekdays'>
-          {['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].map(
-            (weekday, index) => (
-              <span key={weekday}>{weekdayLabels.get(index) ?? ''}</span>
-            ),
-          )}
-        </div>
         <div
-          className='calendar-heatmap__weeks'
-          style={{
-            gridTemplateColumns: `repeat(${weeks.length}, var(--calendar-cell-size))`,
-          }}
+          className='calendar-heatmap__body'
+          data-with-weekdays={visibleWeekdays ? '' : undefined}
         >
-          {weeks.map((week) => (
-            <div className='calendar-heatmap__week' key={dateKey(week[0].date)}>
-              {week.map(({ date, count, inYear }) => {
-                const relative = maxCount > 0 ? count / maxCount : 0
-                const level =
-                  count === 0
-                    ? 0
-                    : Math.min(5, Math.ceil(Math.sqrt(relative) * 5))
-                const activity = `${dateFormatter.format(date)} · ${numberFormatter.format(count)}`
-                return (
-                  <span
-                    aria-hidden='true'
-                    className='calendar-heatmap__day'
-                    data-level={level}
-                    data-outside-year={!inYear || undefined}
-                    key={dateKey(date)}
-                    title={activity}
-                  />
-                )
-              })}
+          {visibleWeekdays ? (
+            <div aria-hidden='true' className='calendar-heatmap__weekdays'>
+              {orderedDays.map((day) => (
+                <span key={DAY_NAMES[day]}>
+                  {visibleWeekdays.has(DAY_NAMES[day])
+                    ? weekdayLabels[day]
+                    : ''}
+                </span>
+              ))}
             </div>
-          ))}
+          ) : null}
+          <div
+            className='calendar-heatmap__weeks'
+            style={{
+              gridTemplateColumns: `repeat(${weeks.length}, var(--calendar-cell-size))`,
+            }}
+          >
+            {weeks.map((week) => (
+              <div className='calendar-heatmap__week' key={week[0].date}>
+                {week.map((cell) => (
+                  <DaySquare
+                    activity={{
+                      date: cell.date,
+                      count: cell.count,
+                      level: cell.level,
+                    }}
+                    inRange={cell.inRange}
+                    key={cell.date}
+                    loading={loading}
+                    renderBlock={renderBlock}
+                    dateLabel={dateFormatter.format(
+                      new Date(`${cell.date}T00:00:00.000Z`),
+                    )}
+                    countLabel={numberFormatter.format(cell.count)}
+                    tooltip={tooltips?.activity}
+                  />
+                ))}
+              </div>
+            ))}
+          </div>
         </div>
+
+        {showColorLegend || showTotalCount ? (
+          <div className='calendar-heatmap__footer'>
+            {showTotalCount ? (
+              <p className='calendar-heatmap__total'>
+                {formatTotal(
+                  labels?.totalCount ?? '{{count}}',
+                  numberFormatter.format(total),
+                  Number.isFinite(totalYear) ? String(totalYear) : '',
+                )}
+              </p>
+            ) : (
+              <span />
+            )}
+            {showColorLegend ? (
+              <div aria-hidden='true' className='calendar-heatmap__legend'>
+                <span>{legend.less}</span>
+                <span className='calendar-heatmap__legend-scale'>
+                  {levels.map((level) => (
+                    <i data-level={level} key={level} style={dayColor(level)} />
+                  ))}
+                </span>
+                <span>{legend.more}</span>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
       </div>
-      <div aria-hidden='true' className='calendar-heatmap__legend'>
-        <span>{locale.startsWith('zh') ? '较少' : 'Less'}</span>
-        <span className='calendar-heatmap__legend-scale'>
-          {[0, 1, 2, 3, 4, 5].map((level) => (
-            <i data-level={level} key={level} />
-          ))}
-        </span>
-        <span>{locale.startsWith('zh') ? '较多' : 'More'}</span>
-      </div>
-    </div>
+    </section>
   )
+}
+
+function dayColor(level: number): CSSProperties | undefined {
+  return {
+    '--day-color': `var(--calendar-light-${level}, var(--calendar-level-${level}))`,
+    '--day-color-dark': `var(--calendar-dark-${level}, var(--calendar-light-${level}, var(--calendar-level-${level})))`,
+  } as CSSProperties
+}
+
+function DaySquare({
+  activity,
+  inRange,
+  loading,
+  dateLabel,
+  countLabel,
+  tooltip,
+  renderBlock,
+}: {
+  activity: Activity
+  inRange: boolean
+  loading: boolean
+  dateLabel: string
+  countLabel: string
+  tooltip?: (activity: Activity) => string
+  renderBlock?: CalendarHeatmapProps['renderBlock']
+}) {
+  if (!inRange) {
+    return (
+      <span
+        aria-hidden='true'
+        className='calendar-heatmap__day'
+        data-outside='true'
+      />
+    )
+  }
+
+  const text = loading
+    ? undefined
+    : (tooltip?.(activity) ?? `${dateLabel} · ${countLabel}`)
+  const square = (
+    <button
+      aria-label={text}
+      className='calendar-heatmap__day'
+      data-level={activity.level}
+      disabled={loading || undefined}
+      style={dayColor(activity.level ?? 0)}
+      title={text}
+      type='button'
+    />
+  )
+  if (!renderBlock || !isValidElement(square)) return square
+  return renderBlock(square as ReactElement<Record<string, unknown>>, activity)
 }

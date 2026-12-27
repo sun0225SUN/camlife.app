@@ -1,5 +1,11 @@
+export { CalendarHeatmap } from './calendar-heatmap'
 export type {
+  Activity,
   CalendarContribution,
   CalendarHeatmapProps,
-} from './calendar-heatmap'
-export { CalendarHeatmap } from './calendar-heatmap'
+  ColorScheme,
+  DayIndex,
+  DayName,
+  Labels,
+  ThemeInput,
+} from './types'
