@@ -138,7 +138,7 @@ OAuth 回调地址：
 ## 目录
 
 ```text
-packages/lightbox/     @camlife/lightbox，只负责看图
+packages/image-lightbox/  @camlife/image-lightbox，只负责看图
 app/                   Next.js 路由
 proxy.ts               Next.js 代理
 messages/              next-intl 文案
@@ -152,9 +152,9 @@ src/shared/            不含产品行为的基础代码
 
 在仓库根目录执行 `bun install` 和 `bun run dev`。根目录 `package.json` 的 `workspaces` 是 `packages/*`，锁文件只有 `bun.lock`。
 
-`@camlife/lightbox` 用 `workspace:*` 依赖，Bun 会把 `node_modules/@camlife/lightbox` 链到 `packages/lightbox`。代码按包名引入。这个包直接导出 TypeScript 源文件，由 `next.config.ts` 的 `transpilePackages` 交给 Next.js 编译。灯箱只接收幻灯片和可选的底部内容，不包含照片记录、评分、地图、文案，也不引用 `app/` 或 `src/`。
+`@camlife/image-lightbox` 和 `@camlife/calendar-heatmap` 用 `workspace:*` 依赖，Bun 会把 `node_modules/@camlife/*` 链到 `packages/`。代码按包名引入。包直接导出 TypeScript 源文件，由 `next.config.ts` 的 `transpilePackages` 交给 Next.js 编译。包内 `src/index.ts` 是对外入口，`src/model/` 放计算，`src/ui/` 负责绘制。这套结构写在 `docs/agent/architecture.md`。灯箱只接收幻灯片和可选的底部内容。它先显示 `src`，等 `fullSrc` 下载完成后再换上。它不包含照片记录、评分、地图、文案，也不引用 `app/` 或 `src/`。
 
-应用自己用的库加在根 `package.json`。只有灯箱用的库用 `bun add <pkg> --filter @camlife/lightbox` 安装。`bunfig.toml` 把安装链接设为 `hoisted`，让 Next.js 能用 Node 的 `require` 找到自己的依赖。
+应用自己用的库加在根 `package.json`。只有灯箱用的库用 `bun add <pkg> --filter @camlife/image-lightbox` 安装。`bunfig.toml` 把安装链接设为 `hoisted`，让 Next.js 能用 Node 的 `require` 找到自己的依赖。
 
 文件只能引用自己所在的切片，以及更低的层。同一层的切片互不引用。切片对外只通过 `index.ts`。切片内部用相对路径引用具体文件。`shared/ui` 和 `shared/lib` 按组件或主题各自提供公开 API，例如 `@/shared/ui/button`。
 

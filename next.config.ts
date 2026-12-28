@@ -16,7 +16,7 @@ const nextConfig: NextConfig = {
     ],
   },
   cacheComponents: true,
-  transpilePackages: ['@camlife/calendar-heatmap', '@camlife/lightbox'],
+  transpilePackages: ['@camlife/calendar-heatmap', '@camlife/image-lightbox'],
   partialPrefetching: true,
   reactCompiler: true,
   turbopack: {

@@ -138,7 +138,7 @@ Choosing images in the dashboard parses them, uploads them to Cloudflare R2, and
 ## Project layout
 
 ```text
-packages/lightbox/     @camlife/lightbox, the viewer only
+packages/image-lightbox/  @camlife/image-lightbox, the viewer only
 app/                   Next.js routes
 proxy.ts               Next.js proxy
 messages/              next-intl catalogs
@@ -152,9 +152,9 @@ src/shared/            Foundations with no product behavior
 
 Run `bun install` and `bun run dev` from the repository root. The root `package.json` lists `packages/*` as workspaces, and `bun.lock` is the only lockfile.
 
-`@camlife/lightbox` is depended on with `workspace:*`, so Bun links `node_modules/@camlife/lightbox` to `packages/lightbox`. Import it by package name. The package exports TypeScript source, and `next.config.ts` compiles it through `transpilePackages`. The lightbox receives slides and an optional footer. It does not know about photo records, ratings, maps, translations, `app/`, or `src/`.
+`@camlife/image-lightbox` and `@camlife/calendar-heatmap` are depended on with `workspace:*`, so Bun links each `node_modules/@camlife/*` entry to `packages/`. Import a package by name. Each package exports TypeScript source, and `next.config.ts` compiles it through `transpilePackages`. Inside a package, `src/index.ts` is the public interface, `src/model/` holds the calculation, and `src/ui/` renders it. The layout is recorded in `docs/agent/architecture.md`. The image lightbox receives slides and an optional footer. It shows `src` immediately and swaps in `fullSrc` after that image has loaded. It does not know about photo records, ratings, maps, translations, `app/`, or `src/`.
 
-Add an application library to the root `package.json`. Add a library used only by the lightbox with `bun add <pkg> --filter @camlife/lightbox`. `bunfig.toml` sets the installer linker to `hoisted` so Next.js can resolve its own dependencies with Node's `require`.
+Add an application library to the root `package.json`. Add a library used only by the image lightbox with `bun add <pkg> --filter @camlife/image-lightbox`. `bunfig.toml` sets the installer linker to `hoisted` so Next.js can resolve its own dependencies with Node's `require`.
 
 A file may import its own slice and lower layers. Slices on the same layer do not import each other. A slice's public API is its `index.ts`. Inside a slice, import files by relative path. `shared/ui` and `shared/lib` expose one public API per piece, for example `@/shared/ui/button`.
 

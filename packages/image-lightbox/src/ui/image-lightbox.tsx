@@ -2,17 +2,61 @@
 
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import {
+  type CSSProperties,
   type ReactNode,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
 } from 'react'
-import { neighborIndex } from './neighbor'
+import { fullSource } from '../model/display'
+import {
+  type DragStart,
+  indexFromSwipe,
+  neighborIndex,
+  type Pan,
+  panFromDrag,
+  REST_VIEW,
+  viewFromDoubleClick,
+  zoomFromWheel,
+} from '../model/session'
+import type { ImageLightboxSlide } from '../types'
 
-export interface LightboxSlide {
-  src: string
+function SlideImage({
+  alt,
+  src,
+  fullSrc,
+  fullReady,
+  style,
+}: {
   alt: string
+  src: string
+  fullSrc?: string
+  fullReady: boolean
+  style: CSSProperties
+}) {
+  return (
+    <div className='relative' style={style}>
+      {/* Plain img: this package is not a Next.js module, and slides may be object URLs. */}
+      {/* biome-ignore lint/performance/noImgElement: framework-agnostic package */}
+      <img
+        alt={fullReady ? '' : alt}
+        aria-hidden={fullReady || undefined}
+        className='max-h-[70vh] max-w-full object-contain select-none'
+        draggable={false}
+        src={src}
+      />
+      {fullReady && fullSrc ? (
+        // biome-ignore lint/performance/noImgElement: framework-agnostic package
+        <img
+          alt={alt}
+          className='absolute inset-0 h-full w-full object-contain select-none'
+          draggable={false}
+          src={fullSrc}
+        />
+      ) : null}
+    </div>
+  )
 }
 
 function cx(...parts: Array<string | false | null | undefined>) {
@@ -22,14 +66,14 @@ function cx(...parts: Array<string | false | null | undefined>) {
 const controlClass =
   'absolute z-50 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border backdrop-blur-md transition-all duration-200 hover:scale-110 active:scale-95 border-black/20 bg-white/30 text-black hover:bg-white/50 dark:border-white/20 dark:bg-black/30 dark:text-white dark:hover:bg-black/50'
 
-export function Lightbox({
+export function ImageLightbox({
   slides,
   index,
   onIndexChange,
   onClose,
   footer,
 }: {
-  slides: readonly LightboxSlide[]
+  slides: readonly ImageLightboxSlide[]
   index: number
   onIndexChange: (index: number) => void
   onClose: () => void
@@ -37,21 +81,43 @@ export function Lightbox({
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
-  const drag = useRef<{
-    id: number
-    x: number
-    y: number
-    panX: number
-    panY: number
-  } | null>(null)
+  const drag = useRef<(DragStart & { id: number }) | null>(null)
   const slide = slides[index]
-  const [zoom, setZoom] = useState(1)
-  const [pan, setPan] = useState({ x: 0, y: 0 })
+  const [zoom, setZoom] = useState<number>(REST_VIEW.zoom)
+  const [pan, setPan] = useState<Pan>({
+    x: REST_VIEW.pan.x,
+    y: REST_VIEW.pan.y,
+  })
   const seenSource = useRef(slide?.src)
+  const readySources = useRef(new Set<string>())
+  const [readyVersion, setReadyVersion] = useState(0)
+  const currentFull = fullSource(slide)
+  const previousFull = fullSource(slides[index - 1])
+  const nextFull = fullSource(slides[index + 1])
+  useEffect(() => {
+    const urls = [currentFull, previousFull, nextFull].filter(
+      (url): url is string => Boolean(url && !readySources.current.has(url)),
+    )
+    if (urls.length === 0) return
+    const images = urls.map((url) => {
+      const image = new Image()
+      image.onload = () => {
+        readySources.current.add(url)
+        setReadyVersion((version) => version + 1)
+      }
+      image.src = url
+      return image
+    })
+    return () => {
+      for (const image of images) image.onload = null
+    }
+  }, [currentFull, nextFull, previousFull])
   if (seenSource.current !== slide?.src) {
     seenSource.current = slide?.src
-    if (zoom !== 1) setZoom(1)
-    if (pan.x !== 0 || pan.y !== 0) setPan({ x: 0, y: 0 })
+    if (zoom !== REST_VIEW.zoom) setZoom(REST_VIEW.zoom)
+    if (pan.x !== REST_VIEW.pan.x || pan.y !== REST_VIEW.pan.y) {
+      setPan({ x: REST_VIEW.pan.x, y: REST_VIEW.pan.y })
+    }
   }
 
   useLayoutEffect(() => {
@@ -83,9 +149,7 @@ export function Lightbox({
     if (!stage) return
     const onWheel = (event: WheelEvent) => {
       event.preventDefault()
-      setZoom((current) =>
-        Math.min(4, Math.max(1, current + (event.deltaY < 0 ? 0.25 : -0.25))),
-      )
+      setZoom((current) => zoomFromWheel(current, event.deltaY))
     }
     const onPointerDown = (event: PointerEvent) => {
       if (event.button !== 0) return
@@ -100,31 +164,30 @@ export function Lightbox({
     }
     const onPointerMove = (event: PointerEvent) => {
       const active = drag.current
-      if (!active || active.id !== event.pointerId || gesture.current.zoom <= 1)
-        return
-      setPan({
-        x: active.panX + event.clientX - active.x,
-        y: active.panY + event.clientY - active.y,
-      })
+      if (!active || active.id !== event.pointerId) return
+      const next = panFromDrag(
+        active,
+        { x: event.clientX, y: event.clientY },
+        gesture.current.zoom,
+      )
+      if (next) setPan(next)
     }
     const onPointerUp = (event: PointerEvent) => {
       const active = drag.current
       drag.current = null
-      if (!active || active.id !== event.pointerId || gesture.current.zoom > 1)
-        return
-      const dx = event.clientX - active.x
-      const dy = event.clientY - active.y
-      if (Math.abs(dx) <= 64 || Math.abs(dx) <= Math.abs(dy) * 1.2) return
-      const next = neighborIndex(
+      if (!active || active.id !== event.pointerId) return
+      const next = indexFromSwipe(
         gesture.current.index,
-        dx < 0 ? 1 : -1,
         gesture.current.length,
+        event.clientX - active.x,
+        event.clientY - active.y,
+        gesture.current.zoom,
       )
       if (next !== null) gesture.current.onIndexChange(next)
     }
     const onDoubleClick = () => {
-      setZoom((current) => (current > 1 ? 1 : 2))
-      setPan({ x: 0, y: 0 })
+      setZoom((current) => viewFromDoubleClick(current).zoom)
+      setPan({ x: REST_VIEW.pan.x, y: REST_VIEW.pan.y })
     }
     stage.addEventListener('wheel', onWheel, { passive: false })
     stage.addEventListener('pointerdown', onPointerDown)
@@ -170,12 +233,13 @@ export function Lightbox({
         className='relative flex h-full w-full items-center justify-center'
         ref={stageRef}
       >
-        {/* Plain img: this package is not a Next.js module, and slides may be object URLs. */}
-        {/* biome-ignore lint/performance/noImgElement: framework-agnostic package */}
-        <img
+        <SlideImage
           alt={slide.alt || 'Photo'}
-          className='max-h-[70vh] max-w-full object-contain select-none'
-          draggable={false}
+          fullReady={
+            readyVersion >= 0 &&
+            Boolean(currentFull && readySources.current.has(currentFull))
+          }
+          fullSrc={currentFull}
           src={slide.src}
           style={{
             transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,

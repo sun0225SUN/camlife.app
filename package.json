@@ -31,7 +31,7 @@
     "@aws-sdk/s3-request-presigner": "^3.1197.0",
     "@base-ui/react": "^1.10.0",
     "@camlife/calendar-heatmap": "workspace:*",
-    "@camlife/lightbox": "workspace:*",
+    "@camlife/image-lightbox": "workspace:*",
     "@t3-oss/env-nextjs": "^0.13.11",
     "@tanstack/react-form": "^1.33.6",
     "@tanstack/react-query": "^5.108.10",

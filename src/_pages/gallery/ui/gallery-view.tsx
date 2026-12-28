@@ -1,6 +1,6 @@
 'use client'
 
-import { Lightbox } from '@camlife/lightbox'
+import { ImageLightbox } from '@camlife/image-lightbox'
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -169,7 +169,7 @@ export function GalleryView({
       ) : null}
       <div aria-hidden='true' className='h-32 w-full' ref={sentinelRef} />
       {openPhoto ? (
-        <Lightbox
+        <ImageLightbox
           footer={
             <FeedPhotoInfo
               onRatingChange={(rating) =>
@@ -187,7 +187,11 @@ export function GalleryView({
           onIndexChange={setOpenIndex}
           slides={visiblePhotos.map((photo) => ({
             alt: photo.title || 'Photo',
-            src: photo.url,
+            src: photo.compressedUrl ?? photo.url,
+            fullSrc:
+              photo.compressedUrl && photo.compressedUrl !== photo.url
+                ? photo.url
+                : undefined,
           }))}
         />
       ) : null}

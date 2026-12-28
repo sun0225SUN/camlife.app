@@ -1,6 +1,6 @@
 'use client'
 
-import { Lightbox } from '@camlife/lightbox'
+import { ImageLightbox } from '@camlife/image-lightbox'
 import Image from 'next/image'
 import { cloneElement, type ReactElement, useState } from 'react'
 import {
@@ -50,11 +50,20 @@ export function ActivityDayPopover({
         </div>
       </PopoverContent>
       {openPhoto ? (
-        <Lightbox
+        <ImageLightbox
           index={0}
           onClose={() => setOpenId(null)}
           onIndexChange={() => undefined}
-          slides={[{ alt: openPhoto.title, src: openPhoto.fullSrc }]}
+          slides={[
+            {
+              alt: openPhoto.title,
+              src: openPhoto.src,
+              fullSrc:
+                openPhoto.fullSrc !== openPhoto.src
+                  ? openPhoto.fullSrc
+                  : undefined,
+            },
+          ]}
         />
       ) : null}
     </Popover>

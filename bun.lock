@@ -10,7 +10,7 @@
         "@aws-sdk/s3-request-presigner": "^3.1197.0",
         "@base-ui/react": "^1.10.0",
         "@camlife/calendar-heatmap": "workspace:*",
-        "@camlife/lightbox": "workspace:*",
+        "@camlife/image-lightbox": "workspace:*",
         "@t3-oss/env-nextjs": "^0.13.11",
         "@tanstack/react-form": "^1.33.6",
         "@tanstack/react-query": "^5.108.10",
@@ -78,8 +78,8 @@
         "react": "^19.3.1",
       },
     },
-    "packages/lightbox": {
-      "name": "@camlife/lightbox",
+    "packages/image-lightbox": {
+      "name": "@camlife/image-lightbox",
       "version": "0.0.1",
       "dependencies": {
         "lucide-react": "^1.96.0",
@@ -249,7 +249,7 @@
 
     "@camlife/calendar-heatmap": ["@camlife/calendar-heatmap@workspace:packages/calendar-heatmap"],
 
-    "@camlife/lightbox": ["@camlife/lightbox@workspace:packages/lightbox"],
+    "@camlife/image-lightbox": ["@camlife/image-lightbox@workspace:packages/image-lightbox"],
 
     "@commitlint/cli": ["@commitlint/cli@21.3.0", "https://registry.npmmirror.com/@commitlint/cli/-/cli-21.3.0.tgz", { "dependencies": { "@commitlint/config-conventional": "^21.3.0", "@commitlint/format": "^21.3.0", "@commitlint/lint": "^21.3.0", "@commitlint/load": "^21.3.0", "@commitlint/read": "^21.3.0", "@commitlint/types": "^21.3.0", "tinyexec": "^1.0.0", "yargs": "^18.0.0" }, "bin": { "commitlint": "cli.js" } }, "sha512-64hJOwbVJJHG22QtHtJyyvksh9cvNN8fS6LhazEayjaR0vY20uug9RL5wMqyA7FV5sqfXC5PunyPMsxHqATRPA=="],
 
