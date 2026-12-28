@@ -1,6 +1,9 @@
 'use client'
 
-import { CalendarHeatmap } from '@camlife/calendar-heatmap'
+import {
+  CalendarHeatmap,
+  type IsometricThemeName,
+} from '@camlife/calendar-heatmap'
 import { useLocale, useTranslations } from 'next-intl'
 import { useMemo, useState } from 'react'
 import { useSession } from '@/shared/auth'
@@ -23,6 +26,9 @@ export function DashboardPage() {
   const assets = useAssetsStore((state) => state.assets)
   const currentYear = new Date().getFullYear()
   const [year, setYear] = useState<number | 'all'>(currentYear)
+  const [view, setView] = useState<'flat' | '3d'>('flat')
+  const [isometricTheme, setIsometricTheme] =
+    useState<IsometricThemeName>('green')
   const years = useMemo(
     () => getActivityYears(assets, currentYear),
     [assets, currentYear],
@@ -90,7 +96,7 @@ export function DashboardPage() {
               ))}
             </div>
           </header>
-          <div className='mt-8 flex flex-col gap-12 overflow-x-auto pb-1'>
+          <div className='mt-6 flex flex-col gap-12 overflow-x-auto pb-1'>
             {visibleYears.map((item, index) => (
               <div key={item}>
                 {year === 'all' ? (
@@ -100,6 +106,7 @@ export function DashboardPage() {
                 ) : null}
                 <CalendarHeatmap
                   data={contributionsByYear.get(item) ?? []}
+                  isometricTheme={isometricTheme}
                   label={`${t('activity-title')} ${item}`}
                   locale={locale}
                   renderBlock={(block, activity) => {
@@ -122,15 +129,54 @@ export function DashboardPage() {
                       </ActivityDayPopover>
                     )
                   }}
-                  showColorLegend={index === visibleYears.length - 1}
+                  showColorLegend={
+                    view === 'flat' && index === visibleYears.length - 1
+                  }
+                  view={view}
                   year={item}
                 />
               </div>
             ))}
           </div>
-          <p className='text-muted-foreground mt-4 text-sm tabular-nums'>
-            {summary}
-          </p>
+          <div className='mt-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2'>
+            <p className='text-muted-foreground text-sm tabular-nums'>
+              {summary}
+            </p>
+            <div className='ml-auto flex flex-col items-end gap-2'>
+              {view === '3d' ? (
+                <div
+                  aria-label={t('activity-themes')}
+                  className='flex max-w-xl flex-wrap justify-end gap-1.5'
+                  role='tablist'
+                >
+                  {isometricThemeNames.map((name) => (
+                    <YearTab
+                      key={name}
+                      label={t(`activity-theme-${name}`)}
+                      onSelect={() => setIsometricTheme(name)}
+                      selected={isometricTheme === name}
+                    />
+                  ))}
+                </div>
+              ) : null}
+              <div
+                aria-label={t('activity-view')}
+                className='flex gap-1.5'
+                role='tablist'
+              >
+                <YearTab
+                  label={t('activity-flat')}
+                  onSelect={() => setView('flat')}
+                  selected={view === 'flat'}
+                />
+                <YearTab
+                  label={t('activity-3d')}
+                  onSelect={() => setView('3d')}
+                  selected={view === '3d'}
+                />
+              </div>
+            </div>
+          </div>
         </section>
       </main>
     </div>
@@ -143,6 +189,17 @@ function activityDateLabel(date: string, locale: string) {
     timeZone: 'UTC',
   }).format(new Date(`${date}T00:00:00.000Z`))
 }
+
+const isometricThemeNames = [
+  'green',
+  'season',
+  'south-season',
+  'night-view',
+  'night-green',
+  'rainbow',
+  'halloween',
+  'blocks',
+] as const satisfies readonly IsometricThemeName[]
 
 function YearTab({
   label,

@@ -1,3 +1,42 @@
+.calendar-heatmap[data-view="3d"] {
+  min-width: 0;
+}
+
+.calendar-heatmap__isometric {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+.calendar-heatmap__iso-svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.calendar-heatmap__isometric-stage {
+  position: absolute;
+  inset: 0;
+}
+
+.calendar-heatmap__bar {
+  position: absolute;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+
+.calendar-heatmap__bar:focus-visible {
+  outline: 2px solid var(--ring, currentColor);
+  outline-offset: 2px;
+}
+
 .calendar-heatmap {
   --calendar-cell-size: 0.625rem;
   --calendar-block-margin: 3px;

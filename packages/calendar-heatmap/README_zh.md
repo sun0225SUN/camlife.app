@@ -1,5 +1,7 @@
 # 活动日历
 
+[English](./README.md)
+
 `@camlife/calendar-heatmap` 把一段时间里的活动画成按天排列的格子。一格是一天，颜色深浅表示这一天有多少记录。
 
 仪表盘概览用它显示这一年新增的照片。组件本身不关心照片，只接收日期和次数。
@@ -41,4 +43,4 @@ export function Activity() {
 - `tooltips.activity` 替换默认的日期和次数提示。
 - `renderBlock` 用来把某一天包成链接，或加上点击处理。
 
-属性、默认值和等级规则写在 [api.zh.md](./api.zh.md)。英文介绍是 [introduction.en.md](./introduction.en.md)。
+属性、默认值和等级规则写在 [api.md](./docs/zh/api.md)。英文介绍是 [README.md](./README.md)。包的结构写在 [architecture.md](./docs/architecture.md)。

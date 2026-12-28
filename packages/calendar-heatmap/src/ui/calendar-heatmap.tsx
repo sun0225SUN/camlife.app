@@ -6,40 +6,24 @@ import {
   type ReactElement,
   useMemo,
 } from 'react'
-import { buildCalendar, monthColumns } from './calendar'
+import { buildCalendar, monthColumns } from '../model/calendar'
+import {
+  DAY_NAMES,
+  formatTotal,
+  legendText,
+  weekdayVisibility,
+} from '../model/labels'
+import { themeStyle } from '../model/theme'
+import type {
+  Activity,
+  CalendarHeatmapProps,
+  DayIndex,
+  IsometricThemeName,
+} from '../types'
+import { IsometricCalendar } from './isometric-calendar'
 import './calendar-heatmap.css'
-import { themeStyle } from './theme'
-import type { Activity, CalendarHeatmapProps, DayIndex, DayName } from './types'
 
 const EMPTY_DATA: Activity[] = []
-
-const DAY_NAMES = [
-  'sun',
-  'mon',
-  'tue',
-  'wed',
-  'thu',
-  'fri',
-  'sat',
-] as const satisfies readonly DayName[]
-
-const DEFAULT_WEEKDAYS = new Set<DayName>(['mon', 'wed', 'fri'])
-
-function weekdayVisibility(show: CalendarHeatmapProps['showWeekdayLabels']) {
-  if (show === false) return undefined
-  if (Array.isArray(show)) return new Set(show)
-  return DEFAULT_WEEKDAYS
-}
-
-function legendText(locale: string) {
-  if (locale.toLowerCase().startsWith('zh'))
-    return { less: '较少', more: '较多' }
-  return { less: 'Less', more: 'More' }
-}
-
-function formatTotal(template: string, count: string, year: string) {
-  return template.replaceAll('{{count}}', count).replaceAll('{{year}}', year)
-}
 
 export function CalendarHeatmap({
   data = [],
@@ -61,6 +45,8 @@ export function CalendarHeatmap({
   showColorLegend = true,
   showTotalCount = false,
   label,
+  view = 'flat',
+  isometricTheme = 'green',
   className,
   style,
   tooltips,
@@ -148,102 +134,125 @@ export function CalendarHeatmap({
       data-color-scheme={colorScheme}
       data-loading={loading || undefined}
       data-theme={theme ? '' : undefined}
+      data-view={view}
     >
-      <div className='calendar-heatmap__layout' style={variables}>
-        {showMonthLabels ? (
-          <div
-            aria-hidden='true'
-            className='calendar-heatmap__months'
-            data-with-weekdays={visibleWeekdays ? '' : undefined}
-            style={{
-              gridTemplateColumns: `repeat(${weeks.length}, var(--calendar-cell-size))`,
-            }}
-          >
-            {months.map((month) => (
-              <span
-                className='calendar-heatmap__month'
-                key={`${month.column}-${month.month}`}
-                style={{ gridColumnStart: month.column + 1 }}
-              >
-                {monthLabels[month.month]}
-              </span>
-            ))}
-          </div>
-        ) : null}
-
-        <div
-          className='calendar-heatmap__body'
-          data-with-weekdays={visibleWeekdays ? '' : undefined}
-        >
-          {visibleWeekdays ? (
-            <div aria-hidden='true' className='calendar-heatmap__weekdays'>
-              {orderedDays.map((day) => (
-                <span key={DAY_NAMES[day]}>
-                  {visibleWeekdays.has(DAY_NAMES[day])
-                    ? weekdayLabels[day]
-                    : ''}
+      {view === '3d' ? (
+        <IsometricCalendar
+          countLabel={(count) => numberFormatter.format(count)}
+          dateLabel={(date) =>
+            dateFormatter.format(new Date(`${date}T00:00:00.000Z`))
+          }
+          loading={loading}
+          maxLevel={maxLevel}
+          minLevel={minLevel}
+          monthLabels={monthLabels}
+          renderBlock={renderBlock}
+          showMonthLabels={showMonthLabels}
+          themeName={isometricTheme as IsometricThemeName}
+          tooltip={tooltips?.activity}
+          weeks={weeks}
+        />
+      ) : (
+        <div className='calendar-heatmap__layout' style={variables}>
+          {showMonthLabels ? (
+            <div
+              aria-hidden='true'
+              className='calendar-heatmap__months'
+              data-with-weekdays={visibleWeekdays ? '' : undefined}
+              style={{
+                gridTemplateColumns: `repeat(${weeks.length}, var(--calendar-cell-size))`,
+              }}
+            >
+              {months.map((month) => (
+                <span
+                  className='calendar-heatmap__month'
+                  key={`${month.column}-${month.month}`}
+                  style={{ gridColumnStart: month.column + 1 }}
+                >
+                  {monthLabels[month.month]}
                 </span>
               ))}
             </div>
           ) : null}
+
           <div
-            className='calendar-heatmap__weeks'
-            style={{
-              gridTemplateColumns: `repeat(${weeks.length}, var(--calendar-cell-size))`,
-            }}
+            className='calendar-heatmap__body'
+            data-with-weekdays={visibleWeekdays ? '' : undefined}
           >
-            {weeks.map((week) => (
-              <div className='calendar-heatmap__week' key={week[0].date}>
-                {week.map((cell) => (
-                  <DaySquare
-                    activity={{
-                      date: cell.date,
-                      count: cell.count,
-                      level: cell.level,
-                    }}
-                    inRange={cell.inRange}
-                    key={cell.date}
-                    loading={loading}
-                    renderBlock={renderBlock}
-                    dateLabel={dateFormatter.format(
-                      new Date(`${cell.date}T00:00:00.000Z`),
-                    )}
-                    countLabel={numberFormatter.format(cell.count)}
-                    tooltip={tooltips?.activity}
-                  />
+            {visibleWeekdays ? (
+              <div aria-hidden='true' className='calendar-heatmap__weekdays'>
+                {orderedDays.map((day) => (
+                  <span key={DAY_NAMES[day]}>
+                    {visibleWeekdays.has(DAY_NAMES[day])
+                      ? weekdayLabels[day]
+                      : ''}
+                  </span>
                 ))}
               </div>
-            ))}
-          </div>
-        </div>
-
-        {showColorLegend || showTotalCount ? (
-          <div className='calendar-heatmap__footer'>
-            {showTotalCount ? (
-              <p className='calendar-heatmap__total'>
-                {formatTotal(
-                  labels?.totalCount ?? '{{count}}',
-                  numberFormatter.format(total),
-                  Number.isFinite(totalYear) ? String(totalYear) : '',
-                )}
-              </p>
-            ) : (
-              <span />
-            )}
-            {showColorLegend ? (
-              <div aria-hidden='true' className='calendar-heatmap__legend'>
-                <span>{legend.less}</span>
-                <span className='calendar-heatmap__legend-scale'>
-                  {levels.map((level) => (
-                    <i data-level={level} key={level} style={dayColor(level)} />
-                  ))}
-                </span>
-                <span>{legend.more}</span>
-              </div>
             ) : null}
+            <div
+              className='calendar-heatmap__weeks'
+              style={{
+                gridTemplateColumns: `repeat(${weeks.length}, var(--calendar-cell-size))`,
+              }}
+            >
+              {weeks.map((week) => (
+                <div className='calendar-heatmap__week' key={week[0].date}>
+                  {week.map((cell) => (
+                    <DaySquare
+                      activity={{
+                        date: cell.date,
+                        count: cell.count,
+                        level: cell.level,
+                      }}
+                      inRange={cell.inRange}
+                      key={cell.date}
+                      loading={loading}
+                      renderBlock={renderBlock}
+                      dateLabel={dateFormatter.format(
+                        new Date(`${cell.date}T00:00:00.000Z`),
+                      )}
+                      countLabel={numberFormatter.format(cell.count)}
+                      tooltip={tooltips?.activity}
+                    />
+                  ))}
+                </div>
+              ))}
+            </div>
           </div>
-        ) : null}
-      </div>
+
+          {showColorLegend || showTotalCount ? (
+            <div className='calendar-heatmap__footer'>
+              {showTotalCount ? (
+                <p className='calendar-heatmap__total'>
+                  {formatTotal(
+                    labels?.totalCount ?? '{{count}}',
+                    numberFormatter.format(total),
+                    Number.isFinite(totalYear) ? String(totalYear) : '',
+                  )}
+                </p>
+              ) : (
+                <span />
+              )}
+              {showColorLegend ? (
+                <div aria-hidden='true' className='calendar-heatmap__legend'>
+                  <span>{legend.less}</span>
+                  <span className='calendar-heatmap__legend-scale'>
+                    {levels.map((level) => (
+                      <i
+                        data-level={level}
+                        key={level}
+                        style={dayColor(level)}
+                      />
+                    ))}
+                  </span>
+                  <span>{legend.more}</span>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      )}
     </section>
   )
 }

@@ -29,6 +29,18 @@ export type ThemeInput =
 
 export type ColorScheme = 'light' | 'dark'
 
+export type CalendarView = 'flat' | '3d'
+
+export type IsometricThemeName =
+  | 'green'
+  | 'season'
+  | 'south-season'
+  | 'night-view'
+  | 'night-green'
+  | 'rainbow'
+  | 'halloween'
+  | 'blocks'
+
 export type CalendarBlockProps = {
   activity: Activity
   inRange: boolean
@@ -79,6 +91,10 @@ export type CalendarHeatmapProps = {
    * `{{count}}` and `{{year}}` are replaced.
    */
   showTotalCount?: boolean
+  /** `flat` draws the grid. `3d` draws isometric bars. */
+  view?: CalendarView
+  /** Palette used when `view` is `3d`. */
+  isometricTheme?: IsometricThemeName
   /** Accessible name for the calendar. */
   label?: string
   className?: string

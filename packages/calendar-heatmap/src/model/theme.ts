@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import type { ColorScheme, ThemeInput } from './types'
+import type { ColorScheme, ThemeInput } from '../types'
 
 function mix(from: string, to: string, steps: number) {
   if (steps <= 1) return [from]
