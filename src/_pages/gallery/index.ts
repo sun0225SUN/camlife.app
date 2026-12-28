@@ -1,2 +1,2 @@
 export { ExplorePage } from './ui/explore-page'
-export { GalleryPage } from './ui/gallery-page'
+export { GalleryScreen as GalleryPage } from './ui/gallery-screen'

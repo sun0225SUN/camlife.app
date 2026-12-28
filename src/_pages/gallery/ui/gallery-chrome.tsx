@@ -15,6 +15,7 @@ import { useTheme } from 'next-themes'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useLanguageToggle } from '@/features/language'
+import type { SocialProviderName } from '@/shared/auth/providers'
 import { Link, usePathname, useRouter } from '@/shared/i18n/navigation'
 import { routing } from '@/shared/i18n/routing'
 import { cn } from '@/shared/lib/cn'
@@ -23,6 +24,7 @@ import { Button } from '@/shared/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
 import { type GalleryLayout, useGalleryLayout } from '../model/layout'
 import { useIsMobile, useScroll } from '../model/viewport'
+import { GalleryAccountButton } from './gallery-account'
 
 const githubUrl = 'https://github.com/sun0225SUN/camlife.app'
 
@@ -34,7 +36,11 @@ const tabs = [
   { path: '/faraway', label: 'faraway' },
 ] as const
 
-export function GalleryChrome() {
+export function GalleryChrome({
+  providers,
+}: {
+  providers: SocialProviderName[]
+}) {
   return (
     <>
       <div className='mt-8 flex w-full items-center justify-center px-4 md:mt-12 md:justify-between md:px-12 xl:px-48'>
@@ -45,22 +51,22 @@ export function GalleryChrome() {
           <CamlifeLogoIcon className='size-8 cursor-pointer transition-all duration-300 hover:scale-105 hover:rotate-45 md:size-10' />
           <span className='font-logo shrink-0 tracking-wide'>CamLife</span>
         </Link>
-        <GalleryToolbar />
+        <GalleryToolbar providers={providers} />
       </div>
       <GalleryTabs />
     </>
   )
 }
 
-function GalleryToolbar() {
+function GalleryToolbar({ providers }: { providers: SocialProviderName[] }) {
   const isScrolled = useScroll(48)
   const isMobile = useIsMobile()
-  if (isMobile) return <GalleryToolbarMobile />
+  if (isMobile) return <GalleryToolbarMobile providers={providers} />
 
   return (
     <div
       className={cn(
-        'z-20 hidden h-16 items-center md:flex',
+        'z-20 hidden h-16 items-center gap-3 md:flex',
         isScrolled && 'fixed top-0 md:right-12 xl:right-48',
       )}
     >
@@ -79,11 +85,16 @@ function GalleryToolbar() {
         <GalleryLanguage className='size-6 transition-all duration-300 hover:scale-105' />
         <GalleryTheme className='size-6 transition-all duration-300 hover:scale-105' />
       </div>
+      <GalleryAccountButton providers={providers} />
     </div>
   )
 }
 
-function GalleryToolbarMobile() {
+function GalleryToolbarMobile({
+  providers,
+}: {
+  providers: SocialProviderName[]
+}) {
   const lastScrollY = useRef(0)
   const [scrollPosition, setScrollPosition] = useState(0)
 
@@ -106,13 +117,20 @@ function GalleryToolbarMobile() {
         opacity: 1 - scrollPosition / 64,
       }}
     >
-      <div className='flex items-center gap-4 rounded-full bg-white/20 px-6 py-3 shadow-lg backdrop-blur-md transition-all duration-300 dark:bg-black/20'>
-        <ViewSwitch />
-        <Link href='/explore'>
-          <MapIcon absoluteStrokeWidth className='size-6' strokeWidth={2.25} />
-        </Link>
-        <GalleryLanguage className='size-6' />
-        <GalleryTheme className='size-6' />
+      <div className='flex items-center gap-3'>
+        <div className='flex items-center gap-4 rounded-full bg-white/20 px-6 py-3 shadow-lg backdrop-blur-md transition-all duration-300 dark:bg-black/20'>
+          <ViewSwitch />
+          <Link href='/explore'>
+            <MapIcon
+              absoluteStrokeWidth
+              className='size-6'
+              strokeWidth={2.25}
+            />
+          </Link>
+          <GalleryLanguage className='size-6' />
+          <GalleryTheme className='size-6' />
+        </div>
+        <GalleryAccountButton providers={providers} />
       </div>
     </div>
   )

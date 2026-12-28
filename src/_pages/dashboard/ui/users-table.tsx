@@ -107,7 +107,7 @@ export function UsersTable({ currentUserId }: { currentUserId: string }) {
     '--users-label-role': cssString(t('users-page.col-role')),
     '--users-label-joined': cssString(t('users-page.col-joined')),
     '--users-label-action': cssString(t('users-page.col-action')),
-  } satisfies CSSProperties
+  } as CSSProperties
 
   return (
     <main className='users-page mx-auto flex h-full min-h-0 w-full max-w-6xl flex-1 flex-col overflow-y-auto px-6 py-8 md:px-10 md:py-10'>

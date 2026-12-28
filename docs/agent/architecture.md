@@ -62,6 +62,8 @@ Better Auth uses the Drizzle adapter with Postgres. Auth configuration and serve
 - `@camlife/calendar-heatmap` provides the reusable contribution calendar used by the dashboard overview. Pass `data` as date and count pairs; the package derives intensity levels unless a day already has one. Introduction and API docs live in `packages/calendar-heatmap/docs/` in English and Chinese. Dashboard activity counts photos in the active browser workspace.
 - Authentication mail is composed in `src/shared/auth/email.ts` and rendered by the React Email activation, password-reset, and welcome templates in `src/shared/mail/templates`. They use the Camlife wordmark under `public/brand`. Local HTML previews are written under `.local/mail` when no Resend API key is configured.
 - Email verification redirects administrators to the dashboard and standard users to the home page after a success animation. Verification loading uses the shared loading dots, and resend links preserve the active locale.
+- The public gallery header places a sign-in control to the right of the view toolbar. It opens the same auth card used by the sign-in, sign-up, and password pages. A signed-in visitor sees their avatar there. The avatar menu signs out, and an admin also gets a link to the dashboard.
+- Sign-in, sign-up, password, and email verification pages share `AuthShell`. Light mode paints the grid pattern. Dark mode paints the ethereal shadow. The gallery dialog does not use that page background.
 
 Keep the Drizzle schema and committed migrations in sync. Use `bun run db:generate` for schema changes and apply migrations with `bun run db:migrate`; do not edit generated snapshots by hand.
 

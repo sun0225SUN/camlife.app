@@ -1,21 +1,7 @@
 'use client'
 
-import {
-  type AnimationPlaybackControls,
-  animate,
-  useMotionValue,
-} from 'motion/react'
+import { animate, useMotionValue } from 'motion/react'
 import { type CSSProperties, useEffect, useId, useRef } from 'react'
-
-type AnimationConfig = {
-  scale: number
-  speed: number
-}
-
-type NoiseConfig = {
-  opacity: number
-  scale: number
-}
 
 function mapRange(
   value: number,
@@ -39,18 +25,15 @@ export function EtherealShadow({
 }: {
   sizing?: 'fill' | 'stretch'
   color?: string
-  animation?: AnimationConfig
-  noise?: NoiseConfig
+  animation?: { scale: number; speed: number }
+  noise?: { opacity: number; scale: number }
   style?: CSSProperties
   className?: string
 }) {
-  const rawId = useId().replace(/:/g, '')
-  const filterId = `shadowoverlay-${rawId}`
+  const id = `shadowoverlay-${useId().replace(/:/g, '')}`
   const animationEnabled = Boolean(animation && animation.scale > 0)
   const feColorMatrixRef = useRef<SVGFEColorMatrixElement>(null)
   const hueRotate = useMotionValue(180)
-  const hueRotateAnimation = useRef<AnimationPlaybackControls | null>(null)
-
   const displacementScale = animation
     ? mapRange(animation.scale, 1, 100, 20, 100)
     : 0
@@ -60,23 +43,18 @@ export function EtherealShadow({
 
   useEffect(() => {
     if (!feColorMatrixRef.current || !animationEnabled) return
-
-    hueRotateAnimation.current?.stop()
     hueRotate.set(0)
-    hueRotateAnimation.current = animate(hueRotate, 360, {
+    const controls = animate(hueRotate, 360, {
       duration: animationDuration / 25,
-      repeat: Number.POSITIVE_INFINITY,
+      repeat: Infinity,
       repeatType: 'loop',
       ease: 'linear',
       onUpdate: (value) => {
         feColorMatrixRef.current?.setAttribute('values', String(value))
       },
     })
-
-    return () => {
-      hueRotateAnimation.current?.stop()
-    }
-  }, [animationDuration, animationEnabled, hueRotate])
+    return () => controls.stop()
+  }, [animationEnabled, animationDuration, hueRotate])
 
   return (
     <div
@@ -93,24 +71,23 @@ export function EtherealShadow({
         style={{
           position: 'absolute',
           inset: -displacementScale,
-          filter: animationEnabled ? `url(#${filterId}) blur(4px)` : 'none',
+          filter: animationEnabled ? `url(#${id}) blur(4px)` : 'none',
         }}
       >
         {animationEnabled && animation ? (
           <svg aria-hidden='true' style={{ position: 'absolute' }}>
-            <title>Silk shadow</title>
             <defs>
-              <filter id={filterId}>
+              <filter id={id}>
                 <feTurbulence
-                  baseFrequency={`${mapRange(animation.scale, 0, 100, 0.001, 0.0005)},${mapRange(animation.scale, 0, 100, 0.004, 0.002)}`}
-                  numOctaves='2'
                   result='undulation'
+                  numOctaves='2'
+                  baseFrequency={`${mapRange(animation.scale, 0, 100, 0.001, 0.0005)},${mapRange(animation.scale, 0, 100, 0.004, 0.002)}`}
                   seed='0'
                   type='turbulence'
                 />
                 <feColorMatrix
-                  in='undulation'
                   ref={feColorMatrixRef}
+                  in='undulation'
                   type='hueRotate'
                   values='180'
                 />
@@ -123,14 +100,14 @@ export function EtherealShadow({
                 <feDisplacementMap
                   in='SourceGraphic'
                   in2='circulation'
-                  result='dist'
                   scale={displacementScale}
+                  result='dist'
                 />
                 <feDisplacementMap
                   in='dist'
                   in2='undulation'
-                  result='output'
                   scale={displacementScale}
+                  result='output'
                 />
               </filter>
             </defs>
@@ -139,7 +116,8 @@ export function EtherealShadow({
         <div
           style={{
             backgroundColor: color,
-            maskImage: "url('/images/auth/silk-mask.png')",
+            maskImage:
+              "url('https://framerusercontent.com/images/ceBGguIpUU8luwByxuQz79t7To.png')",
             maskSize: sizing === 'stretch' ? '100% 100%' : 'cover',
             maskRepeat: 'no-repeat',
             maskPosition: 'center',
@@ -153,7 +131,8 @@ export function EtherealShadow({
           style={{
             position: 'absolute',
             inset: 0,
-            backgroundImage: "url('/images/auth/silk-noise.png')",
+            backgroundImage:
+              'url("https://framerusercontent.com/images/g0QcWrxr87K0ufOxIUFBakwYA8.png")',
             backgroundSize: noise.scale * 200,
             backgroundRepeat: 'repeat',
             opacity: noise.opacity / 2,

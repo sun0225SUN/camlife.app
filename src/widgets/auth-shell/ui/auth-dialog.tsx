@@ -8,15 +8,59 @@ import { Dialog, DialogContent } from '@/shared/ui/dialog'
 import { AuthNavigationContext, type AuthView } from './auth-navigation'
 import { ForgotPassword } from './forgot-password-form'
 import { SignInForm } from './sign-in-form'
+import { SignOutForm } from './sign-out-form'
 import { SignUpForm } from './sign-up-form'
 
+export type AuthDialogView = AuthView | 'sign-out'
+
 const titleKeys: Record<
-  AuthView,
-  'sign-in-title' | 'sign-up-title' | 'forgot'
+  AuthDialogView,
+  'sign-in-title' | 'sign-up-title' | 'forgot' | 'sign-out-title'
 > = {
   'sign-in': 'sign-in-title',
   'sign-up': 'sign-up-title',
   'forgot-password': 'forgot',
+  'sign-out': 'sign-out-title',
+}
+
+export function AuthDialog({
+  open,
+  onOpenChange,
+  view,
+  onViewChange,
+  providers,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  view: AuthDialogView
+  onViewChange: (view: AuthDialogView) => void
+  providers: SocialProviderName[]
+}) {
+  const t = useTranslations('auth')
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        aria-label={t(titleKeys[view])}
+        className='overflow-hidden border-0 bg-transparent p-0 shadow-none ring-0'
+        closeLabel={t('close')}
+      >
+        <AuthNavigationContext.Provider
+          value={{
+            onNavigate: onViewChange,
+            onSuccess: () => onOpenChange(false),
+          }}
+        >
+          {view === 'sign-in' && <SignInForm providers={providers} />}
+          {view === 'sign-up' && <SignUpForm providers={providers} />}
+          {view === 'forgot-password' && <ForgotPassword />}
+          {view === 'sign-out' && (
+            <SignOutForm onDone={() => onOpenChange(false)} />
+          )}
+        </AuthNavigationContext.Provider>
+      </DialogContent>
+    </Dialog>
+  )
 }
 
 export function AuthDialogActions({
@@ -28,11 +72,10 @@ export function AuthDialogActions({
   signInLabel: string
   signUpLabel: string
 }) {
-  const t = useTranslations('auth')
   const [open, setOpen] = useState(false)
-  const [view, setView] = useState<AuthView>('sign-in')
+  const [view, setView] = useState<AuthDialogView>('sign-in')
 
-  const openView = (next: AuthView) => {
+  const openView = (next: AuthDialogView) => {
     setView(next)
     setOpen(true)
   }
@@ -54,23 +97,13 @@ export function AuthDialogActions({
       >
         {signUpLabel}
       </Button>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent
-          aria-label={t(titleKeys[view])}
-          className='overflow-hidden border-0 bg-transparent p-0 ring-0'
-        >
-          <AuthNavigationContext.Provider
-            value={{
-              onNavigate: setView,
-              onSuccess: () => setOpen(false),
-            }}
-          >
-            {view === 'sign-in' && <SignInForm providers={providers} />}
-            {view === 'sign-up' && <SignUpForm providers={providers} />}
-            {view === 'forgot-password' && <ForgotPassword />}
-          </AuthNavigationContext.Provider>
-        </DialogContent>
-      </Dialog>
+      <AuthDialog
+        onOpenChange={setOpen}
+        onViewChange={setView}
+        open={open}
+        providers={providers}
+        view={view}
+      />
     </>
   )
 }
